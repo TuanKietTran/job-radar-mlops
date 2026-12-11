@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Proposals - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+<style>
+.list-item{width:100%;background:transparent;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit;display:block}
+.prop-head-title{flex:1;min-width:140px}
+.prop-field{width:100%;box-sizing:border-box}
+textarea.prop-field{min-height:96px}
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, mount, badge, fmtMoney, fmtRelative, shortId, setActions, toast } from './assets/app.js';
+const STATUSES = ['draft', 'ready', 'submitted', 'won', 'lost', 'archived'];
+const params = new URLSearchParams(window.location.search);
+const oppParam = params.get('opportunity');
+const idParam = params.get('id');
+let proposals = [];
+let selectedId = null;
+let detail = null;
+let viewingN = null;
+let activeTab = 'draft';
+const titles = {};
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; }
+function listOf(d) { if (Array.isArray(d)) return d; if (d && Array.isArray(d.items)) return d.items; return []; }
+function claimText(c) { if (typeof c === 'string') return c; if (c && typeof c === 'object') return c.text || c.claim || c.statement || JSON.stringify(c); return String(c); }
+function claimFact(c) { if (c && typeof c === 'object') return c.fact_id || c.factId || ''; return ''; }
+function citationUrls(c) { const urls = []; const add = (u) => { if (typeof u === 'string') { const t = u.trim(); if ((t.startsWith('http://') || t.startsWith('https://')) && !urls.includes(t)) urls.push(t); } }; if (c && typeof c === 'object') { if (Array.isArray(c.citations)) c.citations.forEach((x) => { if (typeof x === 'string') add(x); else if (x && typeof x === 'object') add(x.url); }); add(c.evidence_url); add(c.source_url); add(c.url); } return urls; }
+function appendCitations(item, c) { citationUrls(c).forEach((u) => { const a = document.createElement('a'); a.className = 'link mono'; a.href = u; a.textContent = u; a.target = '_blank'; a.rel = 'noopener'; item.append(a); }); }
+function cvProfileOf(v) { const s = v && v.sections; return s && typeof s === 'object' ? (s._cv_profile || null) : null; } function publicSections(v) { const s = v && v.sections; if (!s || typeof s !== 'object') return []; return Object.entries(s).filter(function (e) { return !String(e[0]).startsWith('_'); }); } function cvEl(profile) { if (!profile || !profile.name) return null; const a = document.createElement('a'); a.className = 'link'; a.href = 'profile.html'; a.textContent = 'CV: ' + profile.name + ' (fit ' + (profile.fit_score !== undefined && profile.fit_score !== null ? profile.fit_score : 'n/a') + ')'; return a; } async function oppTitle(id) { if (!id) return '-'; if (titles[id]) return titles[id]; try { const opp = await api('/api/opportunities/' + id); titles[id] = opp.title || id; } catch (e) { titles[id] = id; } return titles[id]; }
+async function createDraft() { clearErr(); if (!oppParam) return; try { const created = await api('/api/proposals', { method: 'POST', body: { opportunity_id: oppParam } }); toast('Draft created'); await load(); await loadDetail(created.id); } catch (e) { showErr(e.message); } }
+const draftBtn = el('button', 'btn btn-sm', 'Draft a proposal');
+draftBtn.addEventListener('click', () => { createDraft(); });
+const main = mount('Proposals', 'proposals', { description: 'Drafts stay drafts until you mark them ready. Only claims backed by a verified fact stay in', actions: oppParam ? [draftBtn] : [] });
+const err = el('div', 'notice notice-bad');
+err.hidden = true;
+main.append(err);
+const draftBox = el('div');
+main.append(draftBox);
+const grid = el('div', 'grid-3');
+main.append(grid);
+const listCard = el('section', 'card card-flush');
+const listHead = el('div', 'card-header row-between');
+listHead.append(el('h2', 'card-title', 'Proposals'));
+const filterSel = el('select');
+filterSel.setAttribute('aria-label', 'Filter by status');
+const allOpt = el('option', null, 'All statuses');
+allOpt.value = '';
+filterSel.append(allOpt);
+STATUSES.forEach((s) => { const o = el('option', null, s); o.value = s; filterSel.append(o); });
+listHead.append(filterSel);
+listCard.append(listHead);
+const listEl = el('div', 'list');
+listCard.append(listEl);
+grid.append(listCard);
+const detailCard = el('section', 'card span-2');
+const detailHead = el('div', 'card-header');
+const detailBody = el('div', 'card-content');
+const detailFoot = el('div', 'card-footer');
+detailCard.append(detailHead, detailBody, detailFoot);
+grid.append(detailCard);
+function showErr(msg) { err.textContent = msg; err.hidden = !msg; }
+function clearErr() { showErr(''); }
+function renderList() {
+listEl.replaceChildren();
+if (!proposals.length) { const e = el('div', 'empty'); e.append(el('div', 'empty-title', 'No proposals yet'), el('div', 'empty-text', 'Draft one from an opportunity to start.')); listEl.append(e); return; }
+proposals.forEach((p) => {
+const b = el('button', 'list-item' + (p.id === selectedId ? ' selected' : ''));
+b.title = p.id;
+b.append(el('div', null, titles[p.opportunity_id] || p.opportunity_id || p.id));
+const meta = el('div', 'row');
+meta.append(badge(p.status));
+meta.append(el('span', 'mono', 'v' + (p.current_version || 0))); const listCv = cvEl(cvProfileOf(p.current || p.version || p)); if (listCv) meta.append(listCv);
+meta.append(el('span', 'mono faint', shortId(p.id)));
+meta.append(el('span', 'faint', fmtRelative(p.updated_at || p.created_at)));
+b.append(meta);
+b.addEventListener('click', () => { selectedId = p.id; loadDetail(p.id); });
+listEl.append(b);
+});
+}
+function renderDraft(viewed, isCurrent) {
+const wrap = el('div', 'stack');
+if (!isCurrent) wrap.append(el('div', 'notice', 'Viewing version v' + viewed.n + ', read-only.'));
+const bodyField = el('div', 'field');
+bodyField.append(el('label', 'label', 'Draft'));
+const bodyInput = el('textarea', 'prop-field');
+bodyInput.rows = 18;
+bodyInput.value = viewed.body_md || '';
+bodyInput.disabled = !isCurrent;
+bodyField.append(bodyInput);
+wrap.append(bodyField);
+publicSections(viewed).forEach(function (e) { const f = el('div', 'field'); f.append(el('label', 'label', e[0])); f.append(el('div', null, Array.isArray(e[1]) ? e[1].join(', ') : (typeof e[1] === 'object' && e[1] !== null ? JSON.stringify(e[1]) : String(e[1] === undefined || e[1] === null ? '' : e[1])))); wrap.append(f); });
+const pricing = viewed.pricing;
+const priceKeys = ['amount', 'currency', 'basis'].filter((k) => pricing && typeof pricing === 'object' && pricing[k] !== undefined && pricing[k] !== null);
+let priceInputs = null;
+let priceJson = null;
+if (priceKeys.length) {
+const pf = el('div', 'field');
+pf.append(el('label', 'label', 'Pricing'));
+const pgrid = el('div', 'form-grid');
+priceInputs = {};
+priceKeys.forEach((k) => { const f = el('div', 'field'); f.append(el('label', 'label', k)); const inp = el('input', 'prop-field'); inp.type = k === 'amount' ? 'number' : 'text'; inp.value = String(pricing[k]); inp.disabled = !isCurrent; f.append(inp); pgrid.append(f); priceInputs[k] = inp; });
+pf.append(pgrid);
+if (pricing.amount !== undefined && pricing.currency) pf.append(el('p', 'hint', fmtMoney(pricing.amount, pricing.amount, pricing.currency)));
+wrap.append(pf);
+} else {
+const pf = el('div', 'field');
+pf.append(el('label', 'label', 'Pricing'));
+priceJson = el('textarea', 'prop-field');
+priceJson.rows = 4;
+priceJson.value = pricing ? JSON.stringify(pricing, null, 2) : '';
+priceJson.disabled = !isCurrent;
+priceJson.placeholder = 'Pricing as JSON';
+pf.append(priceJson);
+wrap.append(pf);
+}
+if (isCurrent) {
+const actions = el('div', 'form-actions');
+const saveBtn = el('button', 'btn btn-sm', 'Save as new version');
+saveBtn.addEventListener('click', async () => {
+clearErr();
+let pricingOut;
+if (priceInputs) { pricingOut = Object.assign({}, viewed.pricing || {}); if (priceInputs.amount) { const raw = priceInputs.amount.value; if (raw !== '') { const n = Number(raw); if (Number.isNaN(n)) { showErr('Pricing amount must be a number.'); return; } pricingOut.amount = n; } } if (priceInputs.currency) pricingOut.currency = priceInputs.currency.value; if (priceInputs.basis) pricingOut.basis = priceInputs.basis.value; }
+else if (priceJson) { const raw = priceJson.value.trim(); if (raw) { try { pricingOut = JSON.parse(raw); } catch (e) { showErr('Pricing must be valid JSON.'); return; } } }
+try { const payload = { body_md: bodyInput.value }; if (pricingOut !== undefined) payload.pricing = pricingOut; const v = await api('/api/proposals/' + detail.id + '/versions', { method: 'POST', body: payload }); toast('Saved as version ' + v.n); await loadDetail(detail.id); } catch (e) { showErr(e.message); }
+});
+actions.append(saveBtn);
+wrap.append(actions);
+}
+detailBody.append(wrap);
+}
+function renderClaims(viewed) {
+const wrap = el('div', 'stack');
+const claims = viewed.claims || [];
+if (!claims.length) { const e = el('div', 'empty'); e.append(el('div', 'empty-title', 'No claims in this version'), el('div', 'empty-text', 'Claims backed by a verified fact will appear here.')); wrap.append(e); }
+else { const list = el('div', 'list'); claims.forEach((c) => { const item = el('div', 'list-item'); const f = claimFact(c); if (f) item.append(el('span', 'mono', f)); item.append(el('span', null, claimText(c))); appendCitations(item, c); list.append(item); }); wrap.append(list); }
+const unsupported = viewed.unsupported || [];
+if (unsupported.length) { const n = el('div', 'notice notice-bad'); n.append(el('div', null, 'Not backed by a verified fact - left out of the draft')); const ul = el('div', 'list'); unsupported.forEach((c) => { const item = el('div', 'list-item'); const f = claimFact(c); if (f) item.append(el('span', 'mono', f)); item.append(el('span', null, claimText(c))); appendCitations(item, c); ul.append(item); }); n.append(ul); wrap.append(n); }
+detailBody.append(wrap);
+}
+function renderRevise(viewed, isCurrent) {
+const wrap = el('div', 'stack');
+if (!isCurrent) { wrap.append(el('div', 'notice', 'Viewing version v' + viewed.n + ', read-only.')); detailBody.append(wrap); return; }
+const f = el('div', 'field');
+f.append(el('label', 'label', 'Revision instructions'));
+const revInput = el('textarea', 'prop-field');
+revInput.rows = 3;
+revInput.placeholder = 'What should change in the next version';
+f.append(revInput);
+wrap.append(f);
+const btn = el('button', 'btn-outline btn-sm', 'Ask for a revision');
+btn.addEventListener('click', async () => { clearErr(); if (!revInput.value.trim()) { showErr('Enter revision instructions first.'); return; } try { await api('/api/proposals/' + detail.id + '/revise', { method: 'POST', body: { instructions: revInput.value.trim() } }); toast('Revision requested'); await loadDetail(detail.id); } catch (e) { showErr(e.message); } });
+wrap.append(btn);
+detailBody.append(wrap);
+}
+function renderDetail() {
+detailHead.replaceChildren();
+detailBody.replaceChildren();
+detailFoot.replaceChildren();
+if (!detail) { detailHead.append(el('h2', 'card-title', 'Proposal')); const e = el('div', 'empty'); e.append(el('div', 'empty-title', 'No proposal selected'), el('div', 'empty-text', proposals.length ? 'Select a proposal to review it.' : 'Open an opportunity and choose Create proposal, or hand matches to agents from the Overview.')); detailBody.append(e); return; }
+const current = detail.current || detail.version || null;
+const versions = detail.versions || (current ? [current] : []);
+const viewed = versions.find((v) => v.n === viewingN) || current;
+if (!viewed) { detailHead.append(el('h2', 'card-title', 'Proposal')); const e = el('div', 'empty'); e.append(el('div', 'empty-title', 'No version yet'), el('div', 'empty-text', 'This proposal has no version yet.')); detailBody.append(e); return; }
+const isCurrent = current && viewed.n === current.n;
+const headRow = el('div', 'row');
+headRow.append(el('h2', 'card-title prop-head-title', titles[detail.opportunity_id] || detail.opportunity_id || detail.id));
+headRow.append(badge(detail.status));
+const picker = el('select');
+picker.setAttribute('aria-label', 'Version');
+versions.forEach((v) => { const o = el('option', null, 'Version ' + v.n + (current && v.n === current.n ? ' (current)' : '')); o.value = String(v.n); if (v.n === viewed.n) o.selected = true; picker.append(o); });
+picker.addEventListener('change', () => { viewingN = Number(picker.value); renderDetail(); });
+headRow.append(picker);
+if (viewed.trace_id) headRow.append(el('span', 'mono faint', viewed.trace_id));
+const sid = el('span', 'mono faint', shortId(detail.id));
+sid.title = detail.id;
+headRow.append(sid);
+detailHead.append(headRow); const detailCv = cvEl(cvProfileOf(viewed)); if (detailCv) detailHead.append(detailCv);
+const tabs = el('div', 'tabs');
+[['draft', 'Draft'], ['claims', 'Claims'], ['revise', 'Revise']].forEach(([key, label]) => { const t = el('button', 'tab', label); t.setAttribute('aria-selected', String(activeTab === key)); t.addEventListener('click', () => { activeTab = key; renderDetail(); }); tabs.append(t); });
+if (detail.status === 'draft') detailBody.append(el('div', 'notice', 'Draft — not sent'));
+detailBody.append(tabs);
+if (activeTab === 'draft') renderDraft(viewed, isCurrent);
+else if (activeTab === 'claims') renderClaims(viewed);
+else renderRevise(viewed, isCurrent);
+const statusTabs = el('div', 'tabs');
+STATUSES.forEach((s) => { const t = el('button', 'tab', s); t.setAttribute('aria-selected', String(detail.status === s)); t.disabled = detail.status === s; t.addEventListener('click', () => { setStatus(s); }); statusTabs.append(t); });
+detailFoot.append(el('span', 'label', 'Status'), statusTabs);
+}
+async function setStatus(s) { clearErr(); try { await api('/api/proposals/' + detail.id + '/status', { method: 'POST', body: { status: s } }); toast('Status set to ' + s); await loadDetail(detail.id); await load(); } catch (e) { showErr(e.message); } }
+async function loadDetail(id) { clearErr(); try { detail = await api('/api/proposals/' + id); selectedId = id; const current = detail.current || detail.version || null; viewingN = current ? current.n : null; await oppTitle(detail.opportunity_id); renderList(); renderDetail(); } catch (e) { showErr(e.message); } }
+async function load() { clearErr(); try { const q = new URLSearchParams(); if (filterSel.value) q.set('status', filterSel.value); if (oppParam) q.set('opportunity_id', oppParam); const qs = q.toString(); proposals = listOf(await api('/api/proposals' + (qs ? '?' + qs : ''))); for (const p of proposals) { await oppTitle(p.opportunity_id); } draftBox.replaceChildren(); if (oppParam && !proposals.some((p) => p.opportunity_id === oppParam)) { const card = el('div', 'card'); const content = el('div', 'card-content'); const e = el('div', 'empty'); e.append(el('div', 'empty-title', 'Draft a proposal'), el('div', 'empty-text', 'No proposal yet for ' + (await oppTitle(oppParam)) + '.')); content.append(e); const b = el('button', 'btn btn-sm', 'Draft a proposal'); b.addEventListener('click', () => { createDraft(); }); content.append(b); card.append(content); draftBox.append(card); setActions(draftBtn); } else { setActions(); } renderList(); if (selectedId && !proposals.some((p) => p.id === selectedId)) { selectedId = null; detail = null; renderDetail(); } if (idParam && selectedId !== idParam) { await loadDetail(idParam); } else if (oppParam && !selectedId && proposals.length === 1) { await loadDetail(proposals[0].id); } else if (!idParam && !oppParam && !selectedId && proposals.length) { await loadDetail(proposals[0].id); } else if (!selectedId) { renderDetail(); } } catch (e) { showErr(e.message); } }
+filterSel.addEventListener('change', () => { load(); });
+load();
+</script>
+</body>
+</html>

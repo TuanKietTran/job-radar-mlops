@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Policies - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+</head>
+<body>
+<script type='module'>
+import { api, mount, h, badge, fmtRelative, toast } from './assets/app.js';
+const MODES = [
+  { value: 'DISCOVER_ONLY', label: 'Discover only', text: 'Agents only find and rank opportunities, nothing is drafted or submitted.' },
+  { value: 'ASSISTED', label: 'Assisted', text: 'Agents draft proposals for you: drafts only, submissions still need approval.' },
+  { value: 'AUTONOMOUS', label: 'Autonomous', text: 'Agents may submit on their own within the limits below, once you confirm ownership.' },
+];
+let selectedMode = 'DISCOVER_ONLY';
+let pausedScopes = new Set();
+const $ = (id) => document.getElementById(id);
+function listVal(v) { return Array.isArray(v) ? v.join(', ') : (v || ''); }
+function parseList(v) { return v.split(',').map((x) => x.trim()).filter(Boolean); }
+function parseNum(v, d) { const n = Number(v); return v === '' || Number.isNaN(n) ? d : n; }
+const reloadBtn = h('button', { class: 'btn-outline btn-sm', type: 'button' }, 'Reload');
+reloadBtn.addEventListener('click', () => load());
+const main = mount('Policies', 'policies', { description: 'What agents may do on their own, and what waits for you', actions: [reloadBtn] });
+const err = h('div', { class: 'notice notice-bad' });
+err.style.display = 'none';
+const stack = h('div', { class: 'stack stack-lg' });
+main.append(err, stack);
+function showErr(msg) { err.textContent = msg; err.style.display = ''; }
+function clearErr() { err.textContent = ''; err.style.display = 'none'; }
+function cardEl(title, desc) {
+  const card = h('div', { class: 'card' });
+  const head = h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, title));
+  if (desc) head.appendChild(h('div', { class: 'card-desc' }, desc));
+  const body = h('div', { class: 'card-content' });
+  card.append(head, body);
+  return { card, body };
+}
+function field(labelText, input) {
+  const wrap = h('div', { class: 'field' }, h('label', { class: 'label' }, labelText));
+  wrap.appendChild(input);
+  return wrap;
+}
+const modeCard = cardEl('Autonomy mode', 'How much agents may do without asking you');
+const tabs = h('div', { class: 'tabs', role: 'tablist' });
+const modeText = h('p', { class: 'muted text-sm' });
+const ownerChk = h('input', { id: 'ownerChk', type: 'checkbox' });
+const ownerNotice = h('div', { class: 'notice' }, h('label', { class: 'row' }, ownerChk, h('span', {}, 'I confirm I own this Radar instance and accept autonomous submissions under the policy limits below.')));
+const modeBtn = h('button', { class: 'btn btn-sm', type: 'button' }, 'Set mode');
+modeCard.body.append(tabs, modeText, ownerNotice, h('div', { class: 'form-actions' }, modeBtn));
+stack.appendChild(modeCard.card);
+function renderMode() {
+  tabs.replaceChildren();
+  MODES.forEach((m) => {
+    const tab = h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(m.value === selectedMode) }, m.label);
+    tab.addEventListener('click', () => { selectedMode = m.value; renderMode(); });
+    tabs.appendChild(tab);
+  });
+  const current = MODES.find((m) => m.value === selectedMode) || MODES[0];
+  modeText.textContent = current.text;
+}
+renderMode();
+const cfgCard = cardEl('Policy settings', 'Limits that apply whenever agents act');
+cfgCard.body.innerHTML = '<div class=form-grid>' +
+  '<div class=field><label class=label>Minimum match score</label><input id=fMinScore type=number min=0 max=100></div>' +
+  '<div class=field><label class=label>Budget minimum</label><input id=fBudgetMin type=number min=0 step=1></div>' +
+  '<div class=field><label class=label>Daily submission limit</label><input id=fDaily type=number min=0></div>' +
+  '<div class=field><label class=label>Weekly submission limit</label><input id=fWeekly type=number min=0></div>' +
+  '<div class=field><label class=label>Approved platforms, comma separated</label><input id=fApproved></div>' +
+  '<div class=field><label class=label>Currencies, comma separated</label><input id=fCurr></div>' +
+  '<div class=field><label class=label>Categories, comma separated</label><input id=fCat></div>' +
+  '<div class=field><label class=label>Excluded categories, comma separated</label><input id=fExCat></div>' +
+  '<div class=field><label class=label>Allowed locations, comma separated</label><input id=fLoc></div>' +
+  '<div class=field><label class=label>Require approval for, comma separated</label><input id=fReqAppr></div>' +
+  '<div class=field><label class=label>Proposal template</label><input id=fTemplate></div>' +
+  '<div class=field><label class=label>Attachment policy</label><select id=fAttach><option value=none>none</option><option value=portfolio_only>portfolio_only</option><option value=any>any</option></select></div>' +
+  '</div>';
+const saveBtn = h('button', { class: 'btn btn-sm', type: 'button' }, 'Save settings');
+const updatedAt = h('span', { class: 'muted text-sm' });
+const cfgFooter = h('div', { class: 'card-footer' }, saveBtn, updatedAt);
+cfgCard.card.appendChild(cfgFooter);
+stack.appendChild(cfgCard.card);
+const pauseCard = cardEl('Pause', 'Pausing stops decisions from allowing new actions');
+pauseCard.body.innerHTML = '<p class=muted text-sm>Scope is usually all, or a single workflow id.</p><div class=form-grid><div class=field><label class=label>Scope</label><input id=pauseScope value=all></div></div><div class=form-actions><button class="btn-destructive btn-sm" type=button id=pauseBtn>Pause</button><button class="btn-outline btn-sm" type=button id=resumeBtn>Resume</button></div><div class=list id=pauseRows></div><p class=hint>Pause state is only known after a pause or resume here, the policy API does not report current pauses.</p>';
+const dryCard = cardEl('Test a decision', 'Dry-run a decision against the current policy without acting');
+dryCard.body.innerHTML = '<div class=form-grid>' +
+  '<div class=field><label class=label>Action</label><select id=dAction><option>discover</option><option>draft_proposal</option><option>submit</option><option>external_message</option></select></div>' +
+  '<div class=field><label class=label>Match score</label><input id=dScore type=number value=80></div>' +
+  '<div class=field><label class=label>Budget</label><input id=dBudget type=number value=500></div>' +
+  '<div class=field><label class=label>Category</label><input id=dCat value=web></div>' +
+  '<div class=field><label class=label>Platform</label><input id=dPlatform value=mock></div>' +
+  '<div class=field><label class=label>Legally binding</label><span class=row><input id=dLegal type=checkbox></span></div>' +
+  '</div><div class=form-actions><button class="btn-outline btn-sm" type=button id=dryBtn>Dry run</button><span id=dryBadge></span></div><pre class=code id=dryOut>No dry run yet.</pre>';
+const grid2 = h('div', { class: 'grid-2' }, pauseCard.card, dryCard.card);
+stack.appendChild(grid2);
+function renderPauses() {
+  const rows = $('pauseRows');
+  if (!rows) return;
+  rows.replaceChildren();
+  const scopes = ['all'].concat(Array.from(pausedScopes).filter((s) => s !== 'all'));
+  scopes.forEach((scope) => {
+    const paused = pausedScopes.has(scope);
+    const left = h('div', { class: 'row' }, h('span', { class: 'mono' }, scope), badge(paused ? 'paused' : 'active'));
+    const btn = h('button', { class: 'btn-outline btn-sm', type: 'button' }, paused ? 'Resume' : 'Pause');
+    btn.addEventListener('click', () => togglePause(scope, paused));
+    rows.appendChild(h('div', { class: 'list-item row-between' }, left, btn));
+  });
+}
+async function togglePause(scope, paused) {
+  clearErr();
+  try {
+    if (paused) { await api('/api/policy/resume', { method: 'POST', body: { scope } }); pausedScopes.delete(scope); toast('Resumed'); }
+    else { await api('/api/policy/pause', { method: 'POST', body: { scope } }); pausedScopes.add(scope); toast('Paused'); }
+    renderPauses();
+  } catch (e) { showErr(e.message); }
+}
+async function load() {
+  clearErr();
+  try {
+    const p = await api('/api/policy');
+    const cfg = typeof p.config === 'string' ? JSON.parse(p.config) : (p.config || {});
+    selectedMode = p.mode || 'DISCOVER_ONLY';
+    renderMode();
+    ownerChk.checked = !!p.owner_confirmed;
+    $('fApproved').value = listVal(cfg.approved_platforms);
+    $('fCat').value = listVal(cfg.categories);
+    $('fExCat').value = listVal(cfg.excluded_categories);
+    $('fMinScore').value = cfg.min_match_score ?? 70;
+    $('fBudgetMin').value = cfg.budget_min ?? '';
+    $('fCurr').value = listVal(cfg.currencies);
+    $('fDaily').value = cfg.daily_submission_limit ?? 3;
+    $('fWeekly').value = cfg.weekly_submission_limit ?? 10;
+    $('fTemplate').value = cfg.proposal_template || '';
+    $('fAttach').value = cfg.attachment_policy || 'none';
+    $('fLoc').value = listVal(cfg.allowed_locations);
+    $('fReqAppr').value = listVal(cfg.require_approval_for || ['submit']);
+    updatedAt.textContent = p.updated_at ? 'Updated ' + fmtRelative(p.updated_at) : '';
+    renderPauses();
+  } catch (e) { showErr(e.message); }
+}
+modeBtn.addEventListener('click', async () => {
+  clearErr();
+  if (selectedMode === 'AUTONOMOUS' && !ownerChk.checked) { showErr('Autonomous needs the owner confirmation checkbox.'); return; }
+  if (selectedMode === 'AUTONOMOUS' && !window.confirm('Switch to Autonomous? Agents may submit on their own within the policy limits.')) { return; }
+  try { await api('/api/policy/mode', { method: 'POST', body: { mode: selectedMode, owner_confirmed: ownerChk.checked } }); toast('Mode updated'); load(); } catch (e) { showErr(e.message); }
+});
+saveBtn.addEventListener('click', async () => {
+  clearErr();
+  const config = { approved_platforms: parseList($('fApproved').value), categories: parseList($('fCat').value), excluded_categories: parseList($('fExCat').value), min_match_score: parseNum($('fMinScore').value, 70), budget_min: parseNum($('fBudgetMin').value, 0), currencies: parseList($('fCurr').value), daily_submission_limit: parseNum($('fDaily').value, 3), weekly_submission_limit: parseNum($('fWeekly').value, 10), proposal_template: $('fTemplate').value, attachment_policy: $('fAttach').value, allowed_locations: parseList($('fLoc').value), require_approval_for: parseList($('fReqAppr').value) };
+  try { await api('/api/policy', { method: 'PUT', body: { config } }); toast('Settings saved'); load(); } catch (e) { showErr(e.message); }
+});
+$('pauseBtn').addEventListener('click', async () => {
+  const scope = $('pauseScope').value || 'all';
+  clearErr();
+  try { await api('/api/policy/pause', { method: 'POST', body: { scope } }); pausedScopes.add(scope); toast('Paused'); renderPauses(); } catch (e) { showErr(e.message); }
+});
+$('resumeBtn').addEventListener('click', async () => {
+  const scope = $('pauseScope').value || 'all';
+  clearErr();
+  try { await api('/api/policy/resume', { method: 'POST', body: { scope } }); pausedScopes.delete(scope); toast('Resumed'); renderPauses(); } catch (e) { showErr(e.message); }
+});
+$('dryBtn').addEventListener('click', async () => {
+  clearErr();
+  try {
+    const r = await api('/api/policy/decide', { method: 'POST', body: { action: $('dAction').value, ctx: { score: parseNum($('dScore').value, 0), budget: parseNum($('dBudget').value, 0), category: $('dCat').value, platform: $('dPlatform').value, legally_binding: $('dLegal').checked } } });
+    $('dryOut').textContent = JSON.stringify(r, null, 2);
+    const verdict = $('dryBadge');
+    verdict.replaceChildren();
+    if (typeof r.allowed === 'boolean') verdict.appendChild(badge(r.allowed ? 'allow' : 'deny'));
+  } catch (e) { showErr(e.message); }
+});
+load();
+</script>
+</body>
+</html>

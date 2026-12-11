@@ -1,0 +1,39 @@
+{
+  "data": {
+    "items": [
+      {
+        "id": "api-1",
+        "title": "Create a CLI tool in Python",
+        "url": "https://example.org/opps/api-1",
+        "description": "Build a small CLI tool that converts CSV files to JSON.",
+        "budget": {"min": 400, "max": 600, "currency": "USD"},
+        "organization": "Example Org",
+        "skills": ["python", "click"],
+        "location": "Remote",
+        "published_at": "2026-12-01T08:00:00Z"
+      },
+      {
+        "id": "api-2",
+        "title": "Fix CSS layout bugs",
+        "url": "https://example.org/opps/api-2",
+        "description": "Fix responsive layout bugs on three pages.",
+        "budget": "$250",
+        "organization": "Sample Studio",
+        "skills": "css, html",
+        "location": "Remote",
+        "published_at": "2026-12-02T08:00:00Z"
+      },
+      {
+        "id": "api-3",
+        "title": "Audit a Django app",
+        "url": "https://example.org/opps/api-3",
+        "description": "Security and performance audit of a Django application.",
+        "budget": "up to 2000",
+        "organization": "Example Org",
+        "skills": ["django", "python"],
+        "location": "Remote",
+        "published_at": "2026-12-03T08:00:00Z"
+      }
+    ]
+  }
+}

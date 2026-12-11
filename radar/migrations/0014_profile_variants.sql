@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS profile_variants (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, headline TEXT, summary TEXT, full_name TEXT, email TEXT, phone TEXT, location TEXT, links TEXT NOT NULL DEFAULT '[]', skills TEXT NOT NULL DEFAULT '[]', cv_file TEXT, cv_text TEXT NOT NULL DEFAULT '', text_method TEXT, source TEXT, is_default INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_profile_variants_default ON profile_variants(is_default);

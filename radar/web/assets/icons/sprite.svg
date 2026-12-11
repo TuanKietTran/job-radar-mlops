@@ -1,0 +1,29 @@
+<svg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'>
+<symbol id='i-overview' viewBox='0 0 24 24'><rect x='3.5' y='3.5' width='7' height='7' rx='1.5'/><rect x='13.5' y='3.5' width='7' height='7' rx='1.5'/><rect x='3.5' y='13.5' width='7' height='7' rx='1.5'/><rect x='13.5' y='13.5' width='7' height='7' rx='1.5'/></symbol>
+<symbol id='i-opportunities' viewBox='0 0 24 24'><circle cx='12' cy='12' r='8.5'/><path d='M12 12 L18 6'/><circle cx='16' cy='8' r='1'/><path d='M12 3.5 V5.5'/><path d='M12 18.5 V20.5'/></symbol>
+<symbol id='i-opportunity' viewBox='0 0 24 24'><path d='M6 3.5 h7 l4.5 4.5 V20.5 H6 z'/><path d='M13 3.5 V8 h4.5'/><path d='M9 12 h6'/><path d='M9 15.5 h4'/></symbol>
+<symbol id='i-profile' viewBox='0 0 24 24'><circle cx='12' cy='8' r='3.5'/><path d='M5 20 c0.8-3.5 3.6-5.5 7-5.5 s6.2 2 7 5.5'/></symbol>
+<symbol id='i-proposals' viewBox='0 0 24 24'><rect x='5' y='4' width='14' height='16' rx='2'/><path d='M9 9 h6'/><path d='M9 13 h6'/><path d='M9 17 h3.5'/></symbol>
+<symbol id='i-agents' viewBox='0 0 24 24'><rect x='6' y='8' width='12' height='11' rx='2.5'/><path d='M12 8 V5'/><circle cx='12' cy='3.5' r='1'/><path d='M9.5 13 h.01'/><path d='M14.5 13 h.01'/><path d='M9.5 16 h5'/></symbol>
+<symbol id='i-hierarchy' viewBox='0 0 24 24'><rect x='9' y='3.5' width='6' height='4' rx='1'/><rect x='3.5' y='16.5' width='6' height='4' rx='1'/><rect x='14.5' y='16.5' width='6' height='4' rx='1'/><path d='M12 7.5 V11'/><path d='M12 11 H6.5 V16.5'/><path d='M12 11 H17.5 V16.5'/></symbol>
+<symbol id='i-tasks' viewBox='0 0 24 24'><rect x='4' y='5' width='3' height='3' rx='0.75'/><path d='M10 6.5 h6'/><rect x='4' y='10.5' width='3' height='3' rx='0.75'/><path d='M10 12 h6'/><rect x='4' y='16' width='3' height='3' rx='0.75'/><path d='M10 17.5 h6'/></symbol>
+<symbol id='i-submissions' viewBox='0 0 24 24'><path d='M20.5 3.5 L4 11 l6.5 2.5 L13 20 z'/><path d='M20.5 3.5 L10.5 13.5'/></symbol>
+<symbol id='i-policies' viewBox='0 0 24 24'><path d='M12 3.5 L19 6 v6 c0 4.5-3 7.5-7 9 c-4-1.5-7-4.5-7-9 V6 z'/><path d='M9 11.5 l2 2 l4-4.5'/></symbol>
+<symbol id='i-sources' viewBox='0 0 24 24'><circle cx='6' cy='18' r='1.5'/><path d='M5 11.5 a6.5 6.5 0 0 1 6.5 6.5'/><path d='M5 5.5 a12.5 12.5 0 0 1 12.5 12.5'/></symbol>
+<symbol id='i-gateway' viewBox='0 0 24 24'><path d='M4 20 V9 a8 8 0 0 1 16 0 V20'/><path d='M9 20 V13 a3 3 0 0 1 6 0 V20'/></symbol>
+<symbol id='i-mlops' viewBox='0 0 24 24'><path d='M4 4 V19 H20'/><path d='M7 15 L11 10 L14 12.5 L18 7'/><circle cx='7' cy='15' r='1'/><circle cx='11' cy='10' r='1'/><circle cx='14' cy='12.5' r='1'/><circle cx='18' cy='7' r='1'/></symbol>
+<symbol id='i-analytics' viewBox='0 0 24 24'><path d='M4 4 V20 H20'/><path d='M8 16 V11'/><path d='M12 16 V7'/><path d='M16 16 V9'/></symbol>
+<symbol id='i-settings' viewBox='0 0 24 24'><circle cx='12' cy='12' r='3.25'/><path d='M12 3.5 V6'/><path d='M12 18 V20.5'/><path d='M3.5 12 H6'/><path d='M18 12 H20.5'/><path d='M6 6 L7.8 7.8'/><path d='M16.2 16.2 L18 18'/><path d='M18 6 L16.2 7.8'/><path d='M7.8 16.2 L6 18'/></symbol>
+<symbol id='i-running' viewBox='0 0 24 24'><path d='M19.5 12 a7.5 7.5 0 1 1-2.2-5.3'/><path d='M17.5 3.5 V7 h-3.5'/></symbol>
+<symbol id='i-paused' viewBox='0 0 24 24'><path d='M9.5 5.5 V18.5'/><path d='M14.5 5.5 V18.5'/></symbol>
+<symbol id='i-done' viewBox='0 0 24 24'><circle cx='12' cy='12' r='8.5'/><path d='M8.5 12.5 l2.5 2.5 l4.5-5'/></symbol>
+<symbol id='i-failed' viewBox='0 0 24 24'><path d='M12 4 L20.5 19.5 H3.5 z'/><path d='M12 10 V14'/><path d='M12 16.5 h.01'/></symbol>
+<symbol id='i-waiting-human' viewBox='0 0 24 24'><circle cx='12' cy='12' r='8.5'/><path d='M12 7.5 V12 l3 2'/></symbol>
+<symbol id='i-blocked' viewBox='0 0 24 24'><circle cx='12' cy='12' r='8.5'/><path d='M5.8 5.8 L18.2 18.2'/></symbol>
+<symbol id='i-approve' viewBox='0 0 24 24'><path d='M4.5 12.5 l5 5 L19.5 7'/></symbol>
+<symbol id='i-reject' viewBox='0 0 24 24'><path d='M6 6 L18 18'/><path d='M18 6 L6 18'/></symbol>
+<symbol id='i-play' viewBox='0 0 24 24'><path d='M8 5.5 L19 12 L8 18.5 z'/></symbol>
+<symbol id='i-pause' viewBox='0 0 24 24'><path d='M9.5 5.5 V18.5'/><path d='M14.5 5.5 V18.5'/></symbol>
+<symbol id='i-cancel' viewBox='0 0 24 24'><circle cx='12' cy='12' r='8.5'/><path d='M9 9 l6 6'/><path d='M15 9 l-6 6'/></symbol>
+<symbol id='i-external-link' viewBox='0 0 24 24'><path d='M9 5.5 H5.5 V18.5 H18.5 V15'/><path d='M14 4.5 h6 v6'/><path d='M20 4.5 L11 13.5'/></symbol>
+</svg>

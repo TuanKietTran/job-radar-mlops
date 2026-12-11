@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Opportunity - Project Radar</title>
+<link rel='stylesheet' href='assets/app.css'>
+</head>
+<body>
+<script type='module'>
+import { api, h, mount, badge, fmtDate, fmtMoney, fmtRelative, shortId, setActions, toast, poll } from './assets/app.js';
+const id = new URLSearchParams(window.location.search).get('id') || '';
+let errorBox = null;
+function showError(msg) {
+  if (!errorBox) { errorBox = h('div', { class: 'notice notice-bad' }, msg); main.prepend(errorBox); }
+  else { errorBox.textContent = msg; }
+}
+async function setStatus(status) {
+  try { await api('/api/opportunities/' + id + '/status', { method: 'POST', body: { status: status } }); toast('Status set to ' + status); load(); }
+  catch (e) { showError('Could not set status: ' + e.message); }
+}
+let researchData = null;
+async function createDraft() {
+  try { const p = await api('/api/proposals', { method: 'POST', body: { opportunity_id: id } }); toast('Draft created, not sent'); if (p && p.id) { window.location.href = 'proposals.html?id=' + p.id; } }
+  catch (e) { showError('Could not create draft: ' + e.message); }
+}
+async function runResearch() {
+  researchBtn.disabled = true;
+  researchBtn.textContent = 'Researching';
+  try { const res = await api('/api/proposals/research/' + id, { method: 'POST' }); researchData = res; load(); }
+  catch (e) { showError('Could not load research: ' + e.message); }
+  finally { researchBtn.disabled = false; researchBtn.textContent = 'Research'; }
+}
+const createBtn = h('button', { class: 'btn btn-sm', type: 'button', onclick: createDraft }, 'Draft proposal');
+const researchBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: runResearch }, 'Research');
+const shortlistBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: () => setStatus('shortlisted') }, 'Shortlist');
+const ignoreBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: () => setStatus('ignored') }, 'Ignore');
+const main = mount('Opportunity', 'opportunities', { description: 'Opportunity details', actions: [createBtn, researchBtn, shortlistBtn, ignoreBtn] });
+setActions(createBtn, researchBtn, shortlistBtn, ignoreBtn);
+function isRemoteOk(data) { return data && String(data.source || '').toLowerCase() === 'remoteok'; }
+function safeHttpUrl(url) { return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : ''; }
+function card(title) {
+  const el = h('div', { class: 'card' });
+  const head = h('div', { class: 'card-header' });
+  head.appendChild(h('h3', { class: 'card-title' }, title));
+  el.appendChild(head);
+  const body = h('div', { class: 'card-content' });
+  el.appendChild(body);
+  return { el, body };
+}
+function listCard(title, items, emptyText) {
+  const c = card(title);
+  if (!items || items.length === 0) { c.body.appendChild(h('p', { class: 'muted' }, emptyText)); return c.el; }
+  const ul = h('ul', { class: 'list' });
+  items.forEach((x) => { ul.appendChild(h('li', { class: 'list-item' }, String(x))); });
+  c.body.appendChild(ul);
+  return c.el;
+}
+function dlRow(dl, term, value) {
+  dl.appendChild(h('dt', {}, term));
+  dl.appendChild(h('dd', {}, value));
+}
+function researchList(items) {
+  const ul = h('ul', { class: 'list' });
+  items.forEach((x) => { ul.appendChild(h('li', { class: 'list-item' }, String(x))); });
+  return ul;
+}
+function renderResearch() {
+  const notes = researchData.research || researchData.notes || researchData;
+  const c = card('Research');
+  c.body.appendChild(h('p', { class: 'muted' }, 'Draft only, not sent'));
+  if (notes.summary) { c.body.appendChild(h('p', {}, notes.summary)); }
+  if (notes.effort && notes.effort.hours_min !== undefined && notes.effort.hours_max !== undefined) { c.body.appendChild(h('p', { class: 'muted' }, 'Effort ' + notes.effort.hours_min + '–' + notes.effort.hours_max + ' hours')); }
+  if (notes.risks && notes.risks.length) { c.body.appendChild(h('p', { class: 'stat-label' }, 'Risks')); c.body.appendChild(researchList(notes.risks)); }
+  if (notes.questions && notes.questions.length) { c.body.appendChild(h('p', { class: 'stat-label' }, 'Questions')); c.body.appendChild(researchList(notes.questions)); }
+  const url = safeHttpUrl(researchData.source_citation_url || researchData.source_url);
+  const cite = h('p', { class: 'muted' }, 'Source: ');
+  if (url) { cite.appendChild(h('a', { class: 'link', href: url }, researchData.source || researchData.title || url)); }
+  else { cite.appendChild(h('span', {}, researchData.source || researchData.title || '-')); }
+  c.body.appendChild(cite);
+  return c.el;
+}
+function render(data) {
+  main.innerHTML = '';
+  const title = data.title || 'Untitled';
+  document.title = title + ' - Project Radar';
+  const headTitle = document.querySelector('.page-title') || document.querySelector('.page-header h1');
+  if (headTitle) { headTitle.textContent = title; }
+  const descText = [data.organization, data.source].filter(Boolean).join(' \u00b7 ');
+  const headDesc = document.querySelector('.page-desc');
+  if (headDesc) { headDesc.textContent = descText || 'Opportunity details'; }
+  const grid = h('div', { class: 'grid-3' });
+  const left = h('div', { class: 'span-2 stack' });
+  const descCard = card('Description');
+  if (!data.description) { descCard.body.appendChild(h('p', { class: 'muted' }, 'No description provided')); }
+  else { data.description.split('\n\n').forEach((p) => { if (p.trim()) { descCard.body.appendChild(h('p', {}, p.trim())); } }); }
+  left.appendChild(descCard.el);
+  left.appendChild(listCard('Requirements', data.requirements, 'No requirements listed'));
+  left.appendChild(listCard('Deliverables', data.deliverables, 'No deliverables listed'));
+  const skillsCard = card('Skills');
+  if (!data.skills || data.skills.length === 0) { skillsCard.body.appendChild(h('p', { class: 'muted' }, 'No skills listed')); }
+  else { const row = h('div', { class: 'row' }); data.skills.forEach((s) => { row.appendChild(h('span', { class: 'badge-outline' }, String(s))); }); skillsCard.body.appendChild(row); }
+  left.appendChild(skillsCard.el);
+  grid.appendChild(left);
+  const right = h('div', { class: 'stack' });
+  const matchCard = card('Match');
+  matchCard.el.className += ' match-box';
+  matchCard.body.appendChild(h('p', { class: 'muted' }, 'Loading match'));
+  right.appendChild(matchCard.el);
+  const detailsCard = card('Details');
+  const dl = h('dl', { class: 'dl' });
+  dlRow(dl, 'Budget', fmtMoney(data.budget_min, data.budget_max, data.currency));
+  dlRow(dl, 'Deadline', fmtDate(data.deadline));
+  dlRow(dl, 'Location', data.location || '-');
+  dlRow(dl, 'Remote', data.remote ? 'Yes' : 'No');
+  dlRow(dl, 'Published', fmtDate(data.published_at));
+  dlRow(dl, 'Discovered', fmtRelative(data.discovered_at));
+  dlRow(dl, 'Extraction confidence', data.extraction_confidence === null || data.extraction_confidence === undefined ? '-' : Math.round(data.extraction_confidence * 100) + '%');
+  if (isRemoteOk(data)) {
+    const url = safeHttpUrl(data.canonical_url);
+    if (url) { dlRow(dl, 'Source', h('a', { class: 'link', href: url }, h('img', { src: 'assets/icons/external-link.svg', alt: '' }), 'Remote OK')); }
+    else { dlRow(dl, 'Source', 'Remote OK'); }
+  } else if (safeHttpUrl(data.canonical_url)) { dlRow(dl, 'Source', h('a', { class: 'link', href: safeHttpUrl(data.canonical_url) }, h('img', { src: 'assets/icons/external-link.svg', alt: '' }), data.source || data.canonical_url)); }
+  else { dlRow(dl, 'Source', data.source || '-'); }
+  dlRow(dl, 'Status', badge(data.status || 'new'));
+  if (data.id) { dlRow(dl, 'ID', h('span', { class: 'mono', title: data.id }, shortId(data.id))); }
+  detailsCard.body.appendChild(dl);
+  const foot = h('div', { class: 'card-footer' });
+  const sel = h('select', {});
+  ['new', 'shortlisted', 'ignored', 'applied', 'won', 'lost', 'expired'].forEach((s) => { const o = h('option', { value: s }, s); if (s === data.status) { o.selected = true; } sel.appendChild(o); });
+  foot.appendChild(sel);
+  foot.appendChild(h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: () => setStatus(sel.value) }, 'Set status'));
+  detailsCard.el.appendChild(foot);
+  right.appendChild(detailsCard.el);
+  grid.appendChild(right);
+  main.appendChild(grid);
+  const raw = h('details', {});
+  raw.appendChild(h('summary', {}, 'Raw evidence'));
+  raw.appendChild(h('pre', { class: 'code' }, JSON.stringify(data.raw_evidence || data, null, 2)));
+  main.appendChild(raw);
+  if (researchData) { main.appendChild(renderResearch()); }
+}
+function renderMatch(match) {
+  const box = document.querySelector('.match-box');
+  if (!box) { return; }
+  const body = box.querySelector('.card-content');
+  if (!body) { return; }
+  body.innerHTML = '';
+  const result = match.result || match;
+  const score = match.score !== undefined ? match.score : (result.score !== undefined ? result.score : null);
+  if (score !== null) { body.appendChild(h('p', { class: 'stat-label' }, 'Match score')); body.appendChild(h('p', { class: 'stat-value' }, String(score))); }
+  const components = result.components || match.components || null;
+  const weights = result.weights || match.weights || null;
+  if (components && typeof components === 'object') {
+    const ul = h('ul', { class: 'list' });
+    Object.entries(components).forEach(([key, value]) => {
+      const num = typeof value === 'number' ? value : Number(value);
+      const w = weights && typeof weights[key] === 'number' ? weights[key] : null;
+      const li = h('li', { class: 'list-item' });
+      li.appendChild(h('span', {}, key.charAt(0).toUpperCase() + key.slice(1)));
+      const bar = h('div', { class: 'bar' });
+      const fill = h('span', {});
+      if (!Number.isNaN(num)) { fill.style.width = Math.round(num * 100) + '%'; }
+      bar.appendChild(fill);
+      li.appendChild(bar);
+      li.appendChild(h('span', { class: 'num' }, Number.isNaN(num) ? '-' : Math.round(num * 100) + '%'));
+      li.appendChild(h('span', { class: 'muted' }, w === null ? '' : 'Weight ' + Math.round(w * 100) + '%'));
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+  }
+  const reasons = result.explanation || match.reasons || match.factors || [];
+  if (Array.isArray(reasons) && reasons.length) { const ul = h('ul', { class: 'list' }); reasons.forEach((r) => { ul.appendChild(h('li', { class: 'list-item' }, typeof r === 'string' ? r : JSON.stringify(r))); }); body.appendChild(ul); }
+  else if (!components) { body.appendChild(h('p', { class: 'muted' }, 'No detailed reasons recorded')); }
+  const confidence = result.confidence !== undefined ? result.confidence : match.confidence;
+  if (confidence !== undefined && confidence !== null) { body.appendChild(h('p', { class: 'muted' }, 'Confidence ' + Math.round(confidence * 100) + '%')); }
+}
+async function load() {
+  if (!id) { showError('No opportunity id in the URL'); return; }
+  try {
+    const data = await api('/api/opportunities/' + id);
+    render(data);
+    if (errorBox) { errorBox.remove(); errorBox = null; }
+  } catch (e) { showError('Could not load opportunity: ' + e.message); return; }
+  await loadMatch();
+}
+async function loadMatch() {
+  try {
+    const match = await api('/api/matches/' + id);
+    renderMatch(match);
+  } catch (e) {
+    const body = document.querySelector('.match-box .card-content');
+    if (!body) { return; }
+    body.innerHTML = '';
+    if (/match not found|404/.test(e.message || '')) {
+      body.appendChild(h('p', { class: 'muted' }, 'Not ranked yet'));
+      const btn = h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => { btn.disabled = true; btn.textContent = 'Ranking'; try { await api('/api/matches/rank', { method: 'POST' }); await loadMatch(); } catch (err) { showError('Could not rank: ' + err.message); } finally { btn.disabled = false; btn.textContent = 'Rank'; } } }, 'Rank');
+      body.appendChild(btn);
+    } else { body.appendChild(h('p', { class: 'muted' }, 'No match yet: ' + e.message)); }
+  }
+}
+load();
+poll(load, 5000);
+</script>
+</body>
+</html>

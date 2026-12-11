@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Agents - Project Radar</title>
+<link rel='stylesheet' href='assets/app.css'>
+<style>
+.agents-table tbody tr { cursor: pointer; }
+.agent-name { display: block; color: var(--foreground); }
+.agent-id { display: block; font-family: var(--font-mono); font-size: 12px; color: var(--faint); margin-top: 2px; }
+.skill-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.detail-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.detail-section-title { font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); margin-bottom: 8px; }
+.msg { display: block; }
+.msg-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); }
+.msg-body { margin-top: 4px; font-size: 13px; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.inline-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+@media (max-width: 720px) { .inline-form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, h, mount, table, badge, fmtDate, fmtRelative, shortId, toast, poll } from './assets/app.js';
+
+const OPEN = ['pending', 'running', 'blocked', 'waiting_human'];
+let agents = [];
+let selectedId = null;
+let lastSignature = '';
+let skillKey = '';
+
+const tickBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', title: 'Run every ready task once, without the worker loop' }, 'Run one tick');
+const main = mount('Agents', 'agents', { description: 'Every agent the runtime created, who spawned it and what it is doing', actions: [tickBtn] });
+
+const errorBox = h('div', { class: 'notice notice-bad' });
+errorBox.hidden = true;
+function showError(msg) { errorBox.textContent = msg; errorBox.hidden = false; }
+function clearError() { errorBox.hidden = true; }
+
+function list(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.agents)) return d.agents;
+  return [];
+}
+function skillsOf(row) {
+  const s = row && row.skills;
+  if (Array.isArray(s)) return s;
+  if (typeof s === 'string' && s) return s.split(',').map((x) => x.trim()).filter(Boolean);
+  return [];
+}
+function splitSkills(value) { return value.split(',').map((s) => s.trim()).filter(Boolean); }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+function duration(ms) { const v = Number(ms || 0); return v >= 60000 ? (v / 60000).toFixed(1) + ' min' : v >= 1000 ? (v / 1000).toFixed(1) + ' s' : v + ' ms'; }
+function field(label, input, hint) { return h('div', { class: 'field' }, h('label', { class: 'label' }, label), input, hint ? h('p', { class: 'hint' }, hint) : null); }
+function emptyBox(title, text) { return h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, title), h('p', { class: 'empty-text' }, text)); }
+
+// Stats
+function stat(label) {
+  const value = h('div', { class: 'stat-value' }, '-');
+  const delta = h('div', { class: 'stat-delta' });
+  const labelEl = h('div', { class: 'stat-label' }, label);
+  const card = h('div', { class: 'card' }, h('div', { class: 'card-content stack', style: { gap: '8px' } }, labelEl, value, delta));
+  return { card, value, delta, labelEl };
+}
+const sAgents = stat('Agents');
+const sOpen = stat('Open tasks');
+const sCalls = stat('Model calls');
+const sLoop = stat('Worker loop');
+const stats = h('div', { class: 'grid-4' }, sAgents.card, sOpen.card, sCalls.card, sLoop.card);
+
+// Agents table
+const tableBox = h('div', { class: 'agents-table' });
+const agentsTitle = h('div', { class: 'card-title' }, 'Agents');
+const agentsCard = h('div', { class: 'card card-flush span-2' },
+  h('div', { class: 'card-header' }, agentsTitle, h('div', { class: 'card-desc' }, 'Select an agent to see its detail and messages')),
+  tableBox);
+
+// Detail
+const detailBody = h('div', { class: 'card-content' });
+const spawnRole = h('input', { type: 'text', placeholder: 'researcher' });
+const spawnSkills = h('input', { type: 'text', placeholder: 'opportunity.research' });
+const spawnBtn = h('button', { class: 'btn btn-sm', type: 'submit' }, 'Spawn');
+const spawnForm = h('form', { class: 'inline-form' }, field('Role', spawnRole), field('Skills', spawnSkills), spawnBtn);
+const messagesBox = h('div', {});
+const detailCard = h('div', { class: 'card' }, h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Agent detail')), detailBody);
+
+// Forms
+const createRole = h('input', { type: 'text', placeholder: 'researcher' });
+const createSkills = h('input', { type: 'text', placeholder: 'opportunity.research, proposal.draft' });
+const createModel = h('input', { type: 'text', placeholder: 'Default model' });
+const createBtn = h('button', { class: 'btn btn-sm', type: 'submit' }, 'Create agent');
+const createForm = h('form', {},
+  h('div', { class: 'form-grid' }, field('Role', createRole), field('Model', createModel, 'Leave empty to use the gateway default')),
+  h('div', { class: 'stack', style: { marginTop: '16px' } }, field('Skills', createSkills, 'Comma separated, from the skills the runtime lists')),
+  h('div', { class: 'form-actions' }, createBtn));
+const createCard = h('div', { class: 'card' },
+  h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Create agent'), h('div', { class: 'card-desc' }, 'A top-level agent with no parent')),
+  h('div', { class: 'card-content' }, createForm));
+
+const taskTitle = h('input', { type: 'text', placeholder: 'Research Acme data platform' });
+const taskSkill = h('select', {});
+const taskRole = h('input', { type: 'text', placeholder: 'Optional' });
+const taskInput = h('textarea', { class: 'mono', placeholder: '{}' });
+const taskBtn = h('button', { class: 'btn btn-sm', type: 'submit' }, 'Start task');
+const taskForm = h('form', {},
+  h('div', { class: 'form-grid' }, field('Title', taskTitle), field('Skill', taskSkill)),
+  h('div', { class: 'form-grid', style: { marginTop: '16px' } }, field('Role', taskRole, 'The agent role that takes the task'), field('Input', taskInput, 'JSON object, empty for none')),
+  h('div', { class: 'form-actions' }, taskBtn));
+const taskCard = h('div', { class: 'card' },
+  h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Start a task'), h('div', { class: 'card-desc' }, 'The runtime creates an agent for it if none fits')),
+  h('div', { class: 'card-content' }, taskForm));
+
+main.appendChild(h('div', { class: 'stack-lg' },
+  errorBox,
+  stats,
+  h('div', { class: 'grid-3' }, agentsCard, detailCard),
+  h('div', { class: 'grid-2' }, createCard, taskCard)));
+
+function syncSkills(skills) {
+  const key = skills.join(',');
+  if (key === skillKey) return;
+  skillKey = key;
+  const current = taskSkill.value;
+  taskSkill.replaceChildren(...(skills.length ? skills.map((s) => h('option', { value: s }, s)) : [h('option', { value: '' }, 'No skills listed')]));
+  if (skills.includes(current)) taskSkill.value = current;
+}
+
+async function act(fn, done) {
+  try { await fn(); if (done) toast(done); clearError(); load(true); } catch (e) { showError(e.message); }
+}
+
+function rowActions(row) {
+  const wrap = h('span', { class: 'cell-actions' });
+  if (row.status === 'cancelled') return wrap;
+  const stop = (ev) => ev.stopPropagation();
+  if (row.status === 'paused') wrap.appendChild(h('button', { class: 'btn-ghost btn-xs', type: 'button', onclick: (ev) => { stop(ev); act(() => api('/api/agents/' + row.id + '/resume', { method: 'POST', body: {} }), 'Agent resumed'); } }, 'Resume'));
+  else wrap.appendChild(h('button', { class: 'btn-ghost btn-xs', type: 'button', title: 'Stops it taking new work', onclick: (ev) => { stop(ev); act(() => api('/api/agents/' + row.id + '/pause', { method: 'POST', body: {} }), 'Agent paused'); } }, 'Pause'));
+  wrap.appendChild(h('button', { class: 'btn-ghost btn-xs', type: 'button', title: 'Ends the agent', onclick: (ev) => { stop(ev); act(() => api('/api/agents/' + row.id + '/cancel', { method: 'POST', body: {} }), 'Agent cancelled'); } }, 'Cancel'));
+  return wrap;
+}
+
+function renderTable() {
+  const byId = Object.fromEntries(agents.map((a) => [a.id, a]));
+  const tbl = table([
+    { key: 'role', label: 'Agent', render: (v, row) => h('div', {}, h('span', { class: 'agent-name' }, row.role || 'Agent'), h('span', { class: 'agent-id', title: row.id }, shortId(row.id))) },
+    { key: 'status', label: 'Status', render: (v, row) => badge(row.status || 'idle') },
+    { key: 'parent_id', label: 'Parent', render: (v, row) => {
+      if (!row.parent_id) return h('span', { class: 'faint' }, 'Top level');
+      const p = byId[row.parent_id];
+      return h('span', { class: 'text-2', title: row.parent_id }, p ? p.role : shortId(row.parent_id));
+    } },
+    { key: 'skills', label: 'Skills', render: (v, row) => {
+      const s = skillsOf(row);
+      if (!s.length) return h('span', { class: 'faint' }, 'None');
+      const shown = s.slice(0, 2).map((x) => h('span', { class: 'badge badge-outline mono' }, x));
+      if (s.length > 2) shown.push(h('span', { class: 'faint text-xs', title: s.slice(2).join(', ') }, '+' + (s.length - 2)));
+      return h('div', { class: 'skill-list' }, shown);
+    } },
+    { key: 'created_at', label: 'Created', className: 'nowrap', render: (v, row) => h('span', { class: 'muted', title: row.created_at || '' }, fmtRelative(row.created_at)) },
+    { key: 'actions', label: '', render: (v, row) => rowActions(row) },
+  ], agents);
+  if (!agents.length) {
+    const cell = tbl.querySelector('.table-empty');
+    if (cell) cell.textContent = 'No agents yet. Create one below, or send opportunities to agents from the Opportunities page';
+  }
+  tbl.querySelectorAll('tbody tr[data-id]').forEach((tr) => {
+    if (tr.dataset.id === selectedId) tr.classList.add('selected');
+    tr.addEventListener('click', () => { selectedId = tr.dataset.id; renderTable(); loadDetail(); });
+  });
+  tableBox.replaceChildren(tbl);
+  agentsTitle.textContent = plural(agents.length, 'agent', 'agents');
+}
+
+async function loadDetail() {
+  const agent = agents.find((a) => a.id === selectedId);
+  if (!agent) {
+    detailBody.replaceChildren(emptyBox('No agent selected', 'Select an agent to see its detail, spawn a child and read its messages'));
+    return;
+  }
+  let usage = null;
+  let messages = [];
+  try { usage = await api('/api/agents/usage?agent_id=' + encodeURIComponent(agent.id)); } catch (e) { usage = null; }
+  try { messages = list(await api('/api/agents/' + agent.id + '/messages')); } catch (e) { messages = []; }
+  if (agent.id !== selectedId) return;
+  const parent = agents.find((a) => a.id === agent.parent_id);
+  const children = agents.filter((a) => a.parent_id === agent.id);
+  const dl = h('dl', { class: 'dl' });
+  const pairs = [
+    ['Role', agent.role || '-'],
+    ['Status', badge(agent.status || 'idle')],
+    ['ID', h('span', { class: 'mono' }, agent.id)],
+    ['Parent', parent ? parent.role + ' · ' + shortId(parent.id) : 'Top level'],
+    ['Children', children.length ? children.map((c) => c.role).join(', ') : 'None'],
+    ['Model', agent.model || 'Gateway default'],
+    ['Created', fmtDate(agent.created_at)],
+    ['Usage', !usage || !usage.calls ? 'Not recorded' : (usage.tokens_in || usage.tokens_out) ? plural(usage.calls || 0, 'call', 'calls') + ', ' + num(usage.tokens_in) + ' in / ' + num(usage.tokens_out) + ' out tokens, ' + duration(usage.duration_ms) : plural(usage.calls || 0, 'call', 'calls') + ', token counts not reported' + (usage.duration_ms ? ', ' + duration(usage.duration_ms) : '')],
+  ];
+  pairs.forEach(([k, v]) => { dl.appendChild(h('dt', {}, k)); dl.appendChild(h('dd', {}, v)); });
+  const skills = skillsOf(agent);
+  dl.appendChild(h('dt', {}, 'Skills'));
+  dl.appendChild(h('dd', {}, skills.length ? h('div', { class: 'skill-list' }, skills.map((s) => h('span', { class: 'badge badge-outline mono' }, s))) : 'None'));
+
+  messagesBox.replaceChildren();
+  if (!messages.length) messagesBox.appendChild(h('p', { class: 'muted text-sm' }, 'No messages for this agent yet'));
+  else {
+    const box = h('div', { class: 'list' });
+    messages.slice(-20).reverse().forEach((m) => {
+      const from = agents.find((a) => a.id === m.from_agent);
+      const body = typeof m.body === 'string' ? m.body : JSON.stringify(m.body);
+      box.appendChild(h('div', { class: 'list-item msg' },
+        h('div', { class: 'msg-head' }, h('span', {}, 'From ' + (from ? from.role : shortId(m.from_agent))), h('span', {}, fmtRelative(m.created_at))),
+        h('div', { class: 'msg-body' }, body)));
+    });
+    messagesBox.appendChild(box);
+  }
+  const canSpawn = agent.status !== 'cancelled';
+  spawnBtn.disabled = !canSpawn;
+  detailBody.replaceChildren(dl,
+    h('div', { class: 'detail-section' }, h('div', { class: 'detail-section-title' }, 'Spawn a child agent'), spawnForm),
+    h('div', { class: 'detail-section' }, h('div', { class: 'detail-section-title' }, 'Messages'), messagesBox));
+}
+
+function renderStats(runtime, usage) {
+  const counts = (runtime && (runtime.counts || runtime.task_counts)) || {};
+  const open = OPEN.reduce((n, k) => n + (counts[k] || 0), 0);
+  const spawned = agents.filter((a) => a.parent_id).length;
+  sAgents.value.textContent = num(agents.length);
+  sAgents.delta.textContent = spawned ? plural(spawned, 'spawned by another agent', 'spawned by other agents') : 'None spawned by other agents yet';
+  sOpen.value.textContent = num(open);
+  sOpen.delta.textContent = num(counts.done) + ' done, ' + num(counts.failed) + ' failed' + (counts.waiting_human ? ', ' + counts.waiting_human + ' waiting on you' : '');
+  sCalls.value.textContent = num(usage && usage.calls);
+  sCalls.delta.textContent = !usage || !usage.calls ? 'No usage recorded' : (usage.tokens_in || usage.tokens_out) ? num(usage.tokens_in) + ' tokens in, ' + num(usage.tokens_out) + ' out' : 'Token counts not reported';
+  const running = !!(runtime && runtime.running);
+  sLoop.value.replaceChildren(running ? h('span', { class: 'live-dot', style: { marginRight: '10px', verticalAlign: 'middle' } }) : '', running ? 'Running' : 'Stopped');
+  sLoop.delta.textContent = runtime && runtime.workers ? plural(runtime.workers, 'worker', 'workers') + (running ? '' : ', tasks run when you tick') : 'Runtime not reachable';
+}
+
+async function load(force) {
+  let runtime = null;
+  let usage = null;
+  try {
+    [runtime, agents, usage] = await Promise.all([
+      api('/api/agents/runtime').catch(() => null),
+      api('/api/agents').then(list),
+      api('/api/agents/usage').catch(() => null),
+    ]);
+    clearError();
+  } catch (e) { showError('Could not load agents: ' + e.message); return; }
+  syncSkills(Array.isArray(runtime && runtime.skills) ? runtime.skills : []);
+  const signature = JSON.stringify([runtime, agents, usage]);
+  if (!force && signature === lastSignature) return;
+  lastSignature = signature;
+  renderStats(runtime, usage);
+  renderTable();
+  loadDetail();
+}
+
+tickBtn.addEventListener('click', async () => {
+  tickBtn.disabled = true;
+  try { const r = await api('/api/agents/runtime/tick', { method: 'POST', body: { rounds: 1 } }); toast('Tick ran ' + plural((r && r.executed) || 0, 'task', 'tasks')); load(true); }
+  catch (e) { showError(e.message); }
+  finally { tickBtn.disabled = false; }
+});
+
+spawnForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  if (!selectedId) return;
+  const role = spawnRole.value.trim();
+  if (!role) { showError('Enter a role for the child agent'); spawnRole.focus(); return; }
+  act(async () => {
+    await api('/api/agents/' + selectedId + '/spawn', { method: 'POST', body: { role, skills: splitSkills(spawnSkills.value) } });
+    spawnRole.value = ''; spawnSkills.value = '';
+  }, 'Child agent spawned');
+});
+
+createForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const role = createRole.value.trim();
+  if (!role) { showError('Enter a role for the agent'); createRole.focus(); return; }
+  act(async () => {
+    const a = await api('/api/agents', { method: 'POST', body: { role, skills: splitSkills(createSkills.value), model: createModel.value.trim() || null } });
+    if (a && a.id) selectedId = a.id;
+    createRole.value = ''; createSkills.value = ''; createModel.value = '';
+  }, 'Agent created');
+});
+
+taskForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const title = taskTitle.value.trim();
+  if (!title) { showError('Enter a title for the task'); taskTitle.focus(); return; }
+  let input = {};
+  const raw = taskInput.value.trim();
+  if (raw) { try { input = JSON.parse(raw); } catch (e) { showError('Input is not valid JSON: ' + e.message); taskInput.focus(); return; } }
+  act(async () => {
+    await api('/api/tasks/run', { method: 'POST', body: { title, skill: taskSkill.value || null, input, role: taskRole.value.trim() || null } });
+    taskTitle.value = ''; taskInput.value = ''; taskRole.value = '';
+  }, 'Task started');
+});
+
+poll(() => load(false), 5000);
+</script>
+</body>
+</html>

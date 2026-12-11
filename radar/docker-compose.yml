@@ -1,0 +1,46 @@
+# Independent deployment: cd radar && cp .env.example .env && docker compose up --build -d
+x-radar: &radar
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: project-radar:0.1.0
+  restart: unless-stopped
+  init: true
+  env_file:
+    - path: .env
+      required: false
+  environment: &environment
+    RADAR_DB: /data/radar.db
+    RADAR_AUTH: ${RADAR_AUTH:-on}
+    RADAR_OWNER_PASSWORD_HASH: ${RADAR_OWNER_PASSWORD_HASH:-}
+    RADAR_SESSION_SECRET: ${RADAR_SESSION_SECRET:-}
+    RADAR_VAULT_KEY: ${RADAR_VAULT_KEY:-}
+    RADAR_FIXTURE_MODE: ${RADAR_FIXTURE_MODE:-true}
+    RADAR_ALLOW_REAL_SUBMISSIONS: ${RADAR_ALLOW_REAL_SUBMISSIONS:-false}
+    LLM_PROVIDER: ${LLM_PROVIDER:-muse}
+    LLM_ALLOW_FALLBACK: ${LLM_ALLOW_FALLBACK:-false}
+    MUSE_BASE_URL: ${MUSE_BASE_URL:-}
+    MUSE_API_KEY: ${MUSE_API_KEY:-}
+    MUSE_MODEL: ${MUSE_MODEL:-muse}
+    MUSE_TRANSPORT: ${MUSE_TRANSPORT:-session}
+    MUSE_TIMEOUT_SECONDS: ${MUSE_TIMEOUT_SECONDS:-120}
+  volumes:
+    - radar_data:/data
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  api:
+    <<: *radar
+    command: ["python", "-m", "radar", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - '${RADAR_BIND_ADDRESS:-127.0.0.1}:${RADAR_PORT:-8000}:8000'
+  worker:
+    <<: *radar
+    command: ["python", "-m", "radar", "worker"]
+    # The worker has no HTTP server. A failed process exits and restart policy
+    # restarts it; do not inherit the API's HTTP health check from the image.
+    healthcheck:
+      disable: true
+volumes:
+  radar_data:

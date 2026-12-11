@@ -1,0 +1,14 @@
+[package]
+name = "radar-abi"
+version = "0.1.0"
+edition = "2021"
+description = "Versioned native C ABI for Project Radar (app side)"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "radar_abi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+radar-client = { path = "../radar-client" }
+serde_json = "1"

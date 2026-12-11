@@ -1,0 +1,41 @@
+{
+  "example": true,
+  "name": "Example Engineer",
+  "headline": "Example Software Engineer",
+  "summary": "A completely fictional example person, for demonstrating the profile format only.",
+  "skills": [
+    {"name": "Python", "level": 4, "years": 5},
+    {"name": "FastAPI", "level": 3, "years": 2}
+  ],
+  "experience": [
+    {"title": "Software Engineer", "org": "Example Corp", "start": "2021", "end": "2024", "summary": "Built example services."}
+  ],
+  "github": "https://github.com/example-engineer",
+  "links": ["https://example.com/portfolio"],
+  "availability_hours_per_week": 20,
+  "rate_min": 50,
+  "rate_currency": "USD",
+  "preferred_categories": ["backend"],
+  "preferred_technologies": ["Python", "FastAPI"],
+  "excluded_categories": [],
+  "locations": ["Remote"],
+  "portfolio": [
+    {
+      "title": "Example Dashboard",
+      "summary": "A fictional dashboard built for the example.",
+      "url": "https://example.com/dashboard",
+      "evidence_url": "https://example.com/dashboard-evidence",
+      "technologies": ["Python", "FastAPI"],
+      "verified": true,
+      "source": "example"
+    },
+    {
+      "title": "Unverified Example Project",
+      "summary": "Fictional and unverified, so it must not appear in facts.",
+      "url": "https://example.com/unverified",
+      "technologies": ["Python"],
+      "verified": false,
+      "source": "example"
+    }
+  ]
+}

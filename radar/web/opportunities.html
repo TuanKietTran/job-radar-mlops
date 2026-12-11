@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Opportunities - Project Radar</title>
+<link rel='stylesheet' href='assets/app.css'>
+<style>
+.opps-table th:first-child, .opps-table td:first-child { width: 44px; padding-right: 0; }
+.opps-table td:nth-child(2) { min-width: 240px; }
+.opp-title { display: block; }
+.opp-meta { display: block; font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+.selection { display: flex; align-items: center; gap: 8px; }
+.selection-count { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, h, mount, table, badge, fmtMoney, fmtRelative, shortId, toast, poll } from './assets/app.js';
+import { loadViews, saveView, deleteView } from './assets/saved-views.js';
+
+const STATUSES = ['new', 'shortlisted', 'ignored', 'applied', 'won', 'lost', 'expired'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const state = { q: '', status: '', category: '', source: '', minBudget: '', deadlineBefore: '', minScore: '', freshnessDays: '', skills: [], sort: 'freshness', offset: 0, limit: 20, total: 0 };
+const selected = new Set();
+let items = [];
+let scores = {};
+let lastSignature = '';
+function isRemoteOk(row) { return row && String(row.source || '').toLowerCase() === 'remoteok'; }
+function safeHttpUrl(url) { return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : ''; }
+function oppMeta(row) {
+  const meta = h('span', { class: 'opp-meta' });
+  const parts = [row.organization, row.location].filter(Boolean);
+  if (parts.length) meta.appendChild(document.createTextNode(parts.join(' · ')));
+  if (isRemoteOk(row)) {
+    if (meta.childNodes.length) meta.appendChild(document.createTextNode(' · '));
+    meta.appendChild(document.createTextNode('Source: '));
+    const url = safeHttpUrl(row.canonical_url);
+    if (url) meta.appendChild(h('a', { class: 'link', href: url }, 'Remote OK'));
+    else meta.appendChild(document.createTextNode('Remote OK'));
+  } else if (row.source) {
+    if (meta.childNodes.length) meta.appendChild(document.createTextNode(' · '));
+    meta.appendChild(document.createTextNode(row.source));
+  }
+  if (!meta.childNodes.length) meta.textContent = '-';
+  return meta;
+}
+
+const rankBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', title: 'Score every opportunity against your profile' }, 'Rank against profile');
+const main = mount('Opportunities', 'opportunities', { description: 'Every opportunity your sources found, scored against your profile', actions: [rankBtn] });
+
+const errorBox = h('div', { class: 'notice notice-bad' });
+errorBox.hidden = true;
+function showError(msg) { errorBox.textContent = msg; errorBox.hidden = false; }
+function clearError() { errorBox.hidden = true; errorBox.textContent = ''; }
+
+const searchInput = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search opportunities' });
+const statusSelect = h('select', { 'aria-label': 'Status' }, h('option', { value: '' }, 'All statuses'), STATUSES.map((s) => h('option', { value: s }, s.charAt(0).toUpperCase() + s.slice(1))));
+const categoryInput = h('input', { type: 'text', placeholder: 'Category', 'aria-label': 'Category' });
+const sourceInput = h('input', { type: 'text', placeholder: 'Source (exact)', 'aria-label': 'Source' });
+const minBudgetInput = h('input', { type: 'number', min: '0', step: 'any', placeholder: 'Min budget', 'aria-label': 'Min budget' });
+const deadlineInput = h('input', { type: 'date', 'aria-label': 'Deadline before' });
+const minScoreInput = h('input', { type: 'number', min: '0', max: '100', step: 'any', placeholder: 'Min score', 'aria-label': 'Min score' });
+const freshnessSelect = h('select', { 'aria-label': 'Freshness' }, h('option', { value: '' }, 'Any time'), h('option', { value: '1' }, 'Last day'), h('option', { value: '7' }, 'Last 7 days'), h('option', { value: '30' }, 'Last 30 days'));
+const sortSelect = h('select', { 'aria-label': 'Sort' }, [['freshness', 'Newest'], ['score', 'Score'], ['budget', 'Budget'], ['deadline', 'Deadline']].map((pair) => h('option', { value: pair[0] }, pair[1])));
+const searchBtn = h('button', { class: 'btn-secondary btn-sm', type: 'submit' }, 'Search');
+const toolbar = h('form', { class: 'toolbar' }, searchInput, statusSelect, categoryInput, sourceInput, minBudgetInput, deadlineInput, minScoreInput, freshnessSelect, sortSelect, searchBtn);
+const skillInput = h('input', { type: 'text', placeholder: 'Add skill, press Enter', 'aria-label': 'Add skill' });
+const chipsBox = h('span', { class: 'selection' });
+const skillsBar = h('div', { class: 'toolbar' }, skillInput, chipsBox);
+function renderSkills() {
+  chipsBox.replaceChildren(...state.skills.map((skill) => h('span', { class: 'badge badge-outline' }, skill, h('button', { class: 'btn-ghost btn-xs', type: 'button', 'aria-label': 'Remove skill ' + skill }, 'x'))));
+  chipsBox.querySelectorAll('button').forEach((btn, i) => { btn.addEventListener('click', () => { state.skills.splice(i, 1); state.offset = 0; renderSkills(); load(true); }); });
+}
+function addSkill(raw) {
+  const skill = String(raw || '').trim().toLowerCase();
+  if (!skill || state.skills.includes(skill)) return false;
+  state.skills.push(skill);
+  return true;
+}
+skillInput.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter' && ev.key !== ',') return;
+  ev.preventDefault();
+  if (addSkill(skillInput.value)) { state.offset = 0; load(true); }
+  skillInput.value = '';
+  renderSkills();
+});
+renderSkills();
+function readFiltersFromInputs() {
+  state.q = searchInput.value.trim();
+  state.status = statusSelect.value;
+  state.category = categoryInput.value.trim();
+  state.source = sourceInput.value.trim();
+  state.minBudget = minBudgetInput.value.trim();
+  state.deadlineBefore = deadlineInput.value;
+  state.minScore = minScoreInput.value.trim();
+  state.freshnessDays = freshnessSelect.value;
+  state.sort = sortSelect.value || 'freshness';
+  if (skillInput.value.trim()) { addSkill(skillInput.value); skillInput.value = ''; renderSkills(); }
+  state.offset = 0;
+}
+function setInputsFromState() {
+  searchInput.value = state.q;
+  statusSelect.value = state.status;
+  categoryInput.value = state.category;
+  sourceInput.value = state.source;
+  minBudgetInput.value = state.minBudget;
+  deadlineInput.value = state.deadlineBefore;
+  minScoreInput.value = state.minScore;
+  freshnessSelect.value = state.freshnessDays;
+  sortSelect.value = state.sort || 'freshness';
+  skillInput.value = '';
+  renderSkills();
+}
+function currentFilters() {
+  return { q: state.q, status: state.status, category: state.category, source: state.source, minBudget: state.minBudget, deadlineBefore: state.deadlineBefore, minScore: state.minScore, freshnessDays: state.freshnessDays, skills: [...state.skills], sort: state.sort };
+}
+function applyFilters(filters) {
+  if (!filters || typeof filters !== 'object') return false;
+  state.q = typeof filters.q === 'string' ? filters.q : '';
+  state.status = typeof filters.status === 'string' ? filters.status : '';
+  state.category = typeof filters.category === 'string' ? filters.category : '';
+  state.source = typeof filters.source === 'string' ? filters.source : '';
+  state.minBudget = filters.minBudget === undefined || filters.minBudget === null ? '' : String(filters.minBudget);
+  state.deadlineBefore = typeof filters.deadlineBefore === 'string' ? filters.deadlineBefore : '';
+  state.minScore = filters.minScore === undefined || filters.minScore === null ? '' : String(filters.minScore);
+  state.freshnessDays = filters.freshnessDays === undefined || filters.freshnessDays === null ? '' : String(filters.freshnessDays);
+  state.skills = Array.isArray(filters.skills) ? [...new Set(filters.skills.map((s) => String(s).trim().toLowerCase()).filter(Boolean))] : [];
+  state.sort = ['freshness', 'score', 'budget', 'deadline'].includes(filters.sort) ? filters.sort : 'freshness';
+  state.offset = 0;
+  setInputsFromState();
+  return true;
+}
+toolbar.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  readFiltersFromInputs();
+  load(true);
+});
+const viewSelect = h('select', { 'aria-label': 'Saved views' }, h('option', { value: '' }, 'Saved views'));
+const viewNameInput = h('input', { type: 'text', placeholder: 'View name', 'aria-label': 'View name' });
+const saveViewBtn = h('button', { class: 'btn-outline btn-sm', type: 'button' }, 'Save view');
+const deleteViewBtn = h('button', { class: 'btn-ghost btn-sm', type: 'button' }, 'Delete view');
+const viewsBar = h('div', { class: 'toolbar' }, viewSelect, viewNameInput, saveViewBtn, deleteViewBtn);
+function refreshViews() {
+  const views = loadViews();
+  const current = viewSelect.value;
+  viewSelect.replaceChildren(h('option', { value: '' }, 'Saved views'), ...Object.keys(views).sort().map((name) => h('option', { value: name }, name)));
+  viewSelect.value = current && Object.prototype.hasOwnProperty.call(views, current) ? current : '';
+}
+viewSelect.addEventListener('change', () => {
+  const name = viewSelect.value;
+  if (!name) return;
+  const views = loadViews();
+  if (applyFilters(views[name])) { viewNameInput.value = name; load(true); }
+});
+saveViewBtn.addEventListener('click', () => {
+  readFiltersFromInputs();
+  const name = viewNameInput.value.trim() || viewSelect.value;
+  if (!name) { toast('Enter a view name'); return; }
+  if (saveView(name, currentFilters())) { refreshViews(); viewSelect.value = name; viewNameInput.value = name; toast('Saved view ' + name); }
+  else toast('Could not save view');
+});
+deleteViewBtn.addEventListener('click', () => {
+  const name = viewSelect.value || viewNameInput.value.trim();
+  if (!name) { toast('Select a view to delete'); return; }
+  if (deleteView(name)) { refreshViews(); viewNameInput.value = ''; toast('Deleted view ' + name); }
+  else toast('Could not delete view');
+});
+refreshViews();
+
+const countTitle = h('div', { class: 'card-title' }, 'Opportunities');
+const countDesc = h('div', { class: 'card-desc' }, 'Select rows to hand them to agents');
+const selectionCount = h('span', { class: 'selection-count' });
+const sendBtn = h('button', { class: 'btn btn-sm', type: 'button', title: 'Creates one researcher and one proposal writer per opportunity' }, 'Send to agents');
+const clearBtn = h('button', { class: 'btn-ghost btn-sm', type: 'button' }, 'Clear');
+const selectionBox = h('div', { class: 'selection' }, selectionCount, clearBtn, sendBtn);
+const cardHeader = h('div', { class: 'card-header row-between' }, h('div', {}, countTitle, countDesc), selectionBox);
+const tableBox = h('div', { class: 'opps-table' });
+const showingLabel = h('span', { class: 'muted text-sm' });
+const prevBtn = h('button', { class: 'btn-outline btn-sm', type: 'button' }, 'Previous');
+const nextBtn = h('button', { class: 'btn-outline btn-sm', type: 'button' }, 'Next');
+const cardFooter = h('div', { class: 'card-footer' }, showingLabel, h('div', { class: 'row' }, prevBtn, nextBtn));
+const card = h('div', { class: 'card card-flush' }, cardHeader, tableBox, cardFooter);
+main.appendChild(h('div', { class: 'stack' }, errorBox, toolbar, skillsBar, viewsBar, card));
+
+prevBtn.addEventListener('click', () => { state.offset = Math.max(0, state.offset - state.limit); load(true); });
+nextBtn.addEventListener('click', () => { state.offset += state.limit; load(true); });
+clearBtn.addEventListener('click', () => { selected.clear(); render(); });
+sendBtn.addEventListener('click', sendSelected);
+rankBtn.addEventListener('click', async () => {
+  try {
+    rankBtn.disabled = true;
+    const ranked = await api('/api/matches/rank?limit=200', { method: 'POST' });
+    toast('Ranked ' + (Array.isArray(ranked) ? ranked.length : 0) + ' opportunities');
+    load(true);
+  } catch (e) { showError('Could not rank opportunities: ' + e.message); }
+  finally { rankBtn.disabled = false; }
+});
+
+function dueText(iso) {
+  if (!iso) return h('span', { class: 'faint' }, '-');
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const label = MONTHS[d.getMonth()] + ' ' + d.getDate();
+  return d.getTime() < Date.now() ? h('span', { class: 'muted', title: 'Deadline passed' }, label + ', passed') : label;
+}
+
+function scoreCell(id) {
+  const s = scores[id];
+  if (s === undefined || s === null) return h('span', { class: 'faint' }, '-');
+  return String(Math.round(Number(s)));
+}
+
+function checkbox(checked, label, onChange) {
+  const box = h('input', { type: 'checkbox', 'aria-label': label });
+  box.checked = checked;
+  box.addEventListener('change', () => onChange(box.checked));
+  return box;
+}
+
+async function setStatus(id, status) {
+  try {
+    await api('/api/opportunities/' + id + '/status', { method: 'POST', body: { status } });
+    toast(status === 'ignored' ? 'Opportunity ignored' : 'Opportunity shortlisted');
+    load(true);
+  } catch (e) { showError('Could not set status: ' + e.message); }
+}
+
+async function sendSelected() {
+  const ids = [...selected];
+  if (!ids.length) return;
+  sendBtn.disabled = true;
+  try {
+    await api('/api/tasks/run', { method: 'POST', body: { title: 'Acquire ' + ids.length + ' selected ' + (ids.length === 1 ? 'opportunity' : 'opportunities'), skill: 'acquire.fanout', input: { opportunity_ids: ids } } });
+    await api('/api/agents/runtime/tick', { method: 'POST', body: { rounds: 6 } });
+    toast('Agents created for ' + ids.length + (ids.length === 1 ? ' opportunity' : ' opportunities'));
+    const last = document.querySelector('.toast-box .toast:last-child');
+    if (last) last.append(' ', h('a', { class: 'link', href: 'hierarchy.html' }, 'View hierarchy'));
+    selected.clear();
+    load(true);
+  } catch (e) { showError('Could not send opportunities to agents: ' + e.message); }
+  finally { sendBtn.disabled = selected.size === 0; }
+}
+
+function render() {
+  const visible = items.map((row) => row.id);
+  const picked = visible.filter((id) => selected.has(id)).length;
+  const all = checkbox(visible.length > 0 && picked === visible.length, 'Select all on this page', (on) => {
+    visible.forEach((id) => { if (on) selected.add(id); else selected.delete(id); });
+    render();
+  });
+  all.indeterminate = picked > 0 && picked < visible.length;
+  all.disabled = visible.length === 0;
+
+  const columns = [
+    { key: 'id', label: all, render: (v, row) => checkbox(selected.has(row.id), 'Select ' + (row.title || row.id), (on) => { if (on) selected.add(row.id); else selected.delete(row.id); render(); }) },
+    { key: 'title', label: 'Opportunity', render: (v, row) => h('div', {},
+      h('a', { class: 'link opp-title', href: 'opportunity.html?id=' + encodeURIComponent(row.id), title: row.id }, row.title || shortId(row.id)),
+      oppMeta(row)) },
+    { key: 'score', label: 'Match', align: 'right', render: (v, row) => scoreCell(row.id) },
+    { key: 'status', label: 'Status', render: (v, row) => badge(row.status || 'new') },
+    { key: 'budget_min', label: 'Budget', align: 'right', className: 'nowrap', render: (v, row) => fmtMoney(row.budget_min, row.budget_max, row.currency) },
+    { key: 'deadline', label: 'Deadline', className: 'nowrap', render: (v, row) => dueText(row.deadline) },
+    { key: 'discovered_at', label: 'Found', className: 'nowrap', render: (v, row) => h('span', { class: 'muted', title: row.discovered_at || '' }, fmtRelative(row.discovered_at)) },
+    { key: 'actions', label: '', render: (v, row) => {
+      const wrap = h('span', { class: 'cell-actions' });
+      if (row.status !== 'shortlisted') wrap.appendChild(h('button', { class: 'btn-ghost btn-xs', type: 'button', onclick: () => setStatus(row.id, 'shortlisted') }, 'Shortlist'));
+      if (row.status !== 'ignored') wrap.appendChild(h('button', { class: 'btn-ghost btn-xs', type: 'button', onclick: () => setStatus(row.id, 'ignored') }, 'Ignore'));
+      return wrap;
+    } },
+  ];
+  const tbl = table(columns, items);
+  if (!items.length) {
+    const cell = tbl.querySelector('.table-empty');
+    if (cell) cell.textContent = state.q || state.status || state.category || state.skills.length ? 'No opportunities match these filters. Clear them to see everything' : 'No opportunities yet. Run a source on the Sources page to discover some';
+  }
+  tbl.querySelectorAll('tbody tr').forEach((tr) => { if (tr.dataset.id && selected.has(tr.dataset.id)) tr.classList.add('selected'); });
+  tableBox.replaceChildren(tbl);
+
+  countTitle.textContent = state.total === 1 ? '1 opportunity' : state.total + ' opportunities';
+  selectionCount.textContent = selected.size ? selected.size + ' selected' : '';
+  clearBtn.hidden = selected.size === 0;
+  sendBtn.hidden = selected.size === 0;
+  sendBtn.disabled = selected.size === 0;
+  showingLabel.textContent = state.total === 0 ? 'Nothing to show' : 'Showing ' + (state.offset + 1) + '–' + Math.min(state.total, state.offset + state.limit) + ' of ' + state.total;
+  prevBtn.disabled = state.offset === 0;
+  nextBtn.disabled = state.offset + state.limit >= state.total;
+}
+
+async function load(force) {
+  try {
+    const params = new URLSearchParams();
+    if (state.q) params.set('q', state.q);
+    if (state.status) params.set('status', state.status);
+    if (state.category) params.set('category', state.category);
+    if (state.source) params.set('source', state.source);
+    if (state.minBudget !== '' && Number(state.minBudget) >= 0) params.set('min_budget', String(Number(state.minBudget)));
+    if (state.deadlineBefore) params.set('deadline_before', state.deadlineBefore);
+    if (state.minScore !== '' && Number(state.minScore) >= 0) params.set('min_score', String(Number(state.minScore)));
+    if (state.freshnessDays !== '') params.set('freshness_days', state.freshnessDays);
+    state.skills.forEach((skill) => params.append('skills', skill));
+    params.set('sort', state.sort || 'freshness');
+    params.set('limit', String(state.limit));
+    params.set('offset', String(state.offset));
+    const [data, matches] = await Promise.all([
+      api('/api/opportunities?' + params.toString()),
+      api('/api/matches?limit=200').catch(() => []),
+    ]);
+    const nextScores = {};
+    (Array.isArray(matches) ? matches : []).forEach((m) => { if (m && m.opportunity_id) nextScores[m.opportunity_id] = m.score; });
+    const signature = JSON.stringify([data, nextScores]);
+    clearError();
+    if (!force && signature === lastSignature) return;
+    lastSignature = signature;
+    state.total = (data && data.total) || 0;
+    items = (data && data.items) || [];
+    scores = nextScores;
+    render();
+  } catch (e) { showError('Could not load opportunities: ' + e.message); }
+}
+
+poll(() => load(false), 10000);
+</script>
+</body>
+</html>

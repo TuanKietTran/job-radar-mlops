@@ -1,0 +1,8 @@
+include README.md
+include requirements*.txt
+include Dockerfile docker-compose.yml Makefile .env.example .dockerignore
+graft migrations
+graft web
+graft demo
+graft tests/fixtures
+global-exclude *.py[cod] __pycache__ *.db *.sqlite3

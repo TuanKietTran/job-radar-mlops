@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Model Gateway - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+</head>
+<body>
+<script type='module'>
+import { api, mount, h, table, badge, fmtDate, toast, poll } from './assets/app.js';
+function listOf(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.traces)) return d.traces;
+  return [];
+}
+function card(title, desc, flush) {
+  var c = h('div', { class: flush ? 'card card-flush' : 'card' });
+  c.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, title), desc ? h('div', { class: 'card-desc' }, desc) : null));
+  var body = h('div', { class: 'card-content' });
+  c.appendChild(body);
+  return { card: c, body: body };
+}
+function showValue(v) {
+  if (v === null || v === undefined || v === '') return '-';
+  return String(v);
+}
+var routesLoaded = false;
+var refreshBtn = h('button', { class: 'btn btn-sm', onclick: function () { load(); } }, 'Refresh');
+var main = mount('Model Gateway', 'gateway', { description: 'Model provider, routes, test prompt and call traces. The API key is never shown.', actions: [refreshBtn] });
+var stack = h('div', { class: 'stack' });
+main.appendChild(stack);
+var err = h('p', { class: 'notice notice-bad' });
+err.style.display = 'none';
+stack.appendChild(err);
+var cfg = card('Config', 'Live provider settings from the server.');
+stack.appendChild(cfg.card);
+var routes = card('Routes', 'Role to model mapping, stored in settings.');
+var routesArea = h('textarea', { id: 'routesJson', rows: '6' }, '{}');
+routes.body.appendChild(routesArea);
+routes.body.appendChild(h('p', { class: 'empty-text' }, 'Example: default, draft, revise and match roles map to a model name. The API key is never shown here.'));
+routes.body.appendChild(h('button', { class: 'btn btn-sm', onclick: function () { saveRoutes(); } }, 'Save routes'));
+stack.appendChild(routes.card);
+var test = card('Test prompt', 'Send one prompt through the gateway.');
+var testArea = h('textarea', { id: 'testPrompt', rows: '3' }, 'Say hello in one short sentence.');
+test.body.appendChild(testArea);
+test.body.appendChild(h('button', { class: 'btn btn-sm', onclick: function () { sendTest(); } }, 'Send test prompt'));
+var testOut = h('pre', { class: 'code', id: 'testOut' }, 'No test run yet.');
+test.body.appendChild(testOut);
+stack.appendChild(test.card);
+var errors = card('Recent errors', 'Latest traces that returned an error.');
+stack.appendChild(errors.card);
+var traces = card('Traces', 'Most recent model calls, newest first.', true);
+stack.appendChild(traces.card);
+async function load() {
+  err.style.display = 'none';
+  try {
+    var c = await api('/api/gateway/config');
+    cfg.body.replaceChildren();
+    var dl = h('dl', { class: 'dl' });
+    var pairs = [['Provider', showValue(c.provider || c.llm_provider)], ['Model', showValue(c.model || c.muse_model)], ['Transport', showValue(c.transport)], ['Base URL', showValue(c.base_url || c.muse_base_url)], ['API key set', (c.key_set === true || c.api_key_set === true || c.has_key === true) ? 'yes' : 'no'], ['Timeout seconds', showValue(c.timeout_seconds || c.muse_timeout_seconds)], ['Allow fallback', c.allow_fallback === true ? 'yes' : 'no']];
+    pairs.forEach(function (pair) { dl.appendChild(h('dt', {}, pair[0])); dl.appendChild(h('dd', {}, pair[1])); });
+    cfg.body.appendChild(dl);
+    cfg.body.appendChild(h('div', { class: 'notice' }, 'The proxy client keeps a server-side session per conversation and recovers from protocol drift; the fallback sends plain OpenAI-style requests.'));
+    var r = await api('/api/gateway/routes');
+    if (!routesLoaded) { routesArea.value = JSON.stringify((r && r.routes) || {}, null, 2); routesLoaded = true; }
+    var traceList = listOf(await api('/api/gateway/traces'));
+    var errs = traceList.filter(function (t) { return t && t.error; }).slice(0, 5);
+    errors.body.replaceChildren();
+    if (!errs.length) { errors.body.appendChild(h('p', { class: 'empty-text' }, 'No recent errors.')); } else { var ul = h('ul', {}); errs.forEach(function (t) { ul.appendChild(h('li', {}, String(t.error))); }); errors.body.appendChild(ul); }
+    traces.body.replaceChildren();
+    if (!traceList.length) { traces.body.appendChild(h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'No traces yet'), h('p', { class: 'empty-text' }, 'No model calls have been traced yet.'))); return; }
+    traces.body.appendChild(table([{ key: 'id', label: 'ID' }, { key: 'at', label: 'At', render: function (v, row) { return fmtDate(row.at); } }, { key: 'provider', label: 'Provider' }, { key: 'model', label: 'Model' }, { key: 'prompt_id', label: 'Prompt' }, { key: 'tokens_in', label: 'Tokens in' }, { key: 'tokens_out', label: 'Tokens out' }, { key: 'cost', label: 'Cost' }, { key: 'latency_ms', label: 'Latency ms' }, { key: 'status', label: 'Status', render: function (v, row) { return badge(row.status); } }, { key: 'error', label: 'Error' }], traceList));
+  } catch (e) { err.textContent = e.message; err.style.display = ''; }
+}
+async function saveRoutes() {
+  var parsed = {};
+  try { parsed = JSON.parse(routesArea.value || '{}'); } catch (e) { err.textContent = 'Routes JSON is not valid: ' + e.message; err.style.display = ''; return; }
+  try { await api('/api/gateway/routes', { method: 'PUT', body: { routes: parsed } }); toast('Routes saved'); load(); } catch (e) { err.textContent = e.message; err.style.display = ''; }
+}
+async function sendTest() {
+  try { var r = await api('/api/gateway/test', { method: 'POST', body: { prompt: testArea.value } }); testOut.textContent = JSON.stringify(r, null, 2); toast('Test sent'); load(); } catch (e) { err.textContent = e.message; err.style.display = ''; }
+}
+load();
+poll(load, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Sign in - Project Radar</title>
+<link rel='stylesheet' href='assets/app.css'>
+<style>
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card { width: 100%; max-width: 400px; }
+.login-brand { display: flex; align-items: center; gap: 8px; padding: 20px 20px 0; }
+.login-brand img { width: 20px; height: 20px; }
+.login-brand span { font-size: 14px; font-weight: 600; color: var(--foreground); }
+.login-card .card-content { display: flex; flex-direction: column; gap: 16px; }
+.login-card form { display: flex; flex-direction: column; gap: 16px; }
+.login-card .btn { width: 100%; }
+</style>
+</head>
+<body>
+<main class='login-wrap'>
+<div class='card login-card'>
+<div class='login-brand'>
+<img src='assets/brand/logo-mark.svg' alt=''>
+<span>Project Radar</span>
+</div>
+<div class='card-header'>
+<h1 class='card-title'>Sign in</h1>
+<p class='card-desc'>Enter the owner password to continue</p>
+</div>
+<div class='card-content'>
+<p id='error' class='notice notice-bad' role='alert' hidden></p>
+<form id='login-form'>
+<div class='field'>
+<label class='label' for='password'>Password</label>
+<input id='password' name='password' type='password' autocomplete='current-password' autocapitalize='off' spellcheck='false' required autofocus>
+</div>
+<button class='btn' type='submit' id='submit'>Sign in</button>
+</form>
+</div>
+</div>
+</main>
+<script>
+var form = document.getElementById('login-form');
+var password = document.getElementById('password');
+var errorBox = document.getElementById('error');
+var submit = document.getElementById('submit');
+function showError(message) {
+errorBox.textContent = message;
+errorBox.hidden = false;
+password.setAttribute('aria-invalid', 'true');
+}
+form.addEventListener('submit', function (event) {
+event.preventDefault();
+errorBox.hidden = true;
+password.removeAttribute('aria-invalid');
+submit.disabled = true;
+submit.textContent = 'Signing in';
+fetch('/api/auth/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: password.value }) }).then(function (res) {
+if (res.ok) {
+window.location.href = '/';
+return;
+}
+if (res.status === 401 || res.status === 403) {
+showError('Password did not match');
+} else {
+showError('Could not sign in, try again');
+}
+password.value = '';
+password.focus();
+}).catch(function () {
+showError('Could not reach the server, try again');
+password.value = '';
+password.focus();
+}).finally(function () {
+submit.disabled = false;
+submit.textContent = 'Sign in';
+});
+});
+</script>
+</body>
+</html>

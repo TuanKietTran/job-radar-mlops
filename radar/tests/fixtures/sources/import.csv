@@ -1,0 +1,3 @@
+id,title,url,description,budget,organization,skills,location
+csv-1,Translate a user guide,https://example.org/opps/csv-1,Translate a 20-page user guide from English to Vietnamese.,$300,Example Org,"translation, vietnamese",Remote
+csv-2,Build a data pipeline,https://example.org/opps/csv-2,Build a nightly ETL pipeline in Python.,"1500 USD",Sample Studio,"python, etl",Remote

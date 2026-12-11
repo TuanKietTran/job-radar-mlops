@@ -8,3 +8,13 @@ mlops/features/*.db
 mlops/orchestration/runs
 mlops/monitoring/alerts
 data/crawled/
+
+# Rust build artifacts
+/target/
+**/target/
+Cargo.lock
+
+# Build outputs
+/build/
+**/build/
+dist/

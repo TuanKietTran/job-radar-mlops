@@ -1,0 +1,42 @@
+# Project Radar on bourbon (Windows + Rancher Desktop moby). Lead-owned.
+# Layout on bourbon: D:\services\project-radar\{compose.yml,.env,radar\}
+# API listens on 127.0.0.1:8795 only; tailscale serve publishes it
+# tailnet-only at https://bourbon.tailf9e677.ts.net:10443 .
+# Not public until owner auth exists.
+name: project-radar
+x-radar: &radar
+  build:
+    context: ./radar
+    dockerfile: Dockerfile
+  image: project-radar:local
+  restart: unless-stopped
+  env_file:
+    - .env
+    - .env.auth
+    - .env.vault   # RADAR_VAULT_KEY (credential store key); created once by deploy.sh, never overwritten
+  environment: &env
+    RADAR_DB: /data/radar.db
+    MUSE_PROXY_CONFIG: /run/secrets/muse-proxy.json
+    LLM_PROVIDER: muse
+    RADAR_FIXTURE_MODE: 'false'
+    RADAR_ALLOW_REAL_SUBMISSIONS: 'true'
+  volumes:
+    - radar_data:/data
+    - ./muse/muse-proxy.json:/run/secrets/muse-proxy.json:ro
+services:
+  api:
+    <<: *radar
+    command: python -m radar serve --host 0.0.0.0 --port 8000
+    ports:
+      - '127.0.0.1:8795:8000'
+  worker:
+    <<: *radar
+    command: python -m radar worker
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sqlite3; sqlite3.connect('/data/radar.db').execute('select 1')"]
+      interval: 60s
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  radar_data:

@@ -1,0 +1,207 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='3120' height='1084' viewBox='0 0 3120 1084'>
+<text x='80' y='96' font-family='JetBrains Mono' font-size='13' font-weight='400' fill='#7A7974' text-anchor='start'>Tasks</text>
+<g id='frame-tasks' transform='translate(80,104)'>
+<rect x='0' y='0' width='1440' height='900' rx='0' fill='#111213' stroke='none' stroke-width='1' />
+<rect x='0' y='0' width='248' height='900' rx='0' fill='#17181A' stroke='none' stroke-width='1' />
+<line x1='248' y1='0' x2='248' y2='900' stroke='#2A2B2E' stroke-width='1' />
+<circle cx='32' cy='32' r='7' fill='none' stroke='#E8E7E3' stroke-width='1' />
+<circle cx='32' cy='32' r='3' fill='none' stroke='#E8E7E3' stroke-width='1' />
+<line x1='32' y1='32' x2='38' y2='26' stroke='#E8E7E3' stroke-width='1' />
+<text x='48' y='40' font-family='Noto Sans' font-size='16' font-weight='600' fill='#E8E7E3' text-anchor='start'>Project Radar</text>
+<g transform="translate(24,88) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="3.5" y="3.5" width="7" height="7" rx="1.5" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="13.5" y="3.5" width="7" height="7" rx="1.5" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="3.5" y="13.5" width="7" height="7" rx="1.5" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="13.5" y="13.5" width="7" height="7" rx="1.5" /></g>
+<text x='48' y='102' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Overview</text>
+<g transform="translate(24,124) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="12" r="8.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 12 L18 6" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="16" cy="8" r="1" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 3.5 V5.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 18.5 V20.5" /></g>
+<text x='48' y='138' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Opportunities</text>
+<g transform="translate(24,160) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="8" r="3.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M5 20 c0.8-3.5 3.6-5.5 7-5.5 s6.2 2 7 5.5" /></g>
+<text x='48' y='174' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Profile</text>
+<g transform="translate(24,196) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="5" y="4" width="14" height="16" rx="2" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 9 h6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 13 h6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 17 h3.5" /></g>
+<text x='48' y='210' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Proposals</text>
+<g transform="translate(24,232) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="6" y="8" width="12" height="11" rx="2.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 8 V5" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="3.5" r="1" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9.5 13 h.01" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M14.5 13 h.01" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9.5 16 h5" /></g>
+<text x='48' y='246' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Agents</text>
+<g transform="translate(24,268) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="9" y="3.5" width="6" height="4" rx="1" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="3.5" y="16.5" width="6" height="4" rx="1" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="14.5" y="16.5" width="6" height="4" rx="1" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 7.5 V11" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 11 H6.5 V16.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 11 H17.5 V16.5" /></g>
+<text x='48' y='282' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Hierarchy</text>
+<rect x='12' y='296' width='224' height='32' rx='8' fill='#1E1F22' stroke='none' stroke-width='1' />
+<rect x='12' y='296' width='2' height='32' rx='0' fill='#E0A43A' stroke='none' stroke-width='1' />
+<g transform="translate(24,304) scale(0.6666666666666666)" stroke="#E0A43A" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="4" y="5" width="3" height="3" rx="0.75" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M10 6.5 h6" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="4" y="10.5" width="3" height="3" rx="0.75" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M10 12 h6" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="4" y="16" width="3" height="3" rx="0.75" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M10 17.5 h6" /></g>
+<text x='48' y='318' font-family='Noto Sans' font-size='14' font-weight='500' fill='#E8E7E3' text-anchor='start'>Tasks</text>
+<g transform="translate(24,340) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M20.5 3.5 L4 11 l6.5 2.5 L13 20 z" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M20.5 3.5 L10.5 13.5" /></g>
+<text x='48' y='354' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Submissions</text>
+<g transform="translate(24,376) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 3.5 L19 6 v6 c0 4.5-3 7.5-7 9 c-4-1.5-7-4.5-7-9 V6 z" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 11.5 l2 2 l4-4.5" /></g>
+<text x='48' y='390' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Policies</text>
+<g transform="translate(24,412) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="6" cy="18" r="1.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M5 11.5 a6.5 6.5 0 0 1 6.5 6.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M5 5.5 a12.5 12.5 0 0 1 12.5 12.5" /></g>
+<text x='48' y='426' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Sources</text>
+<g transform="translate(24,448) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M4 20 V9 a8 8 0 0 1 16 0 V20" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 20 V13 a3 3 0 0 1 6 0 V20" /></g>
+<text x='48' y='462' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Model gateway</text>
+<g transform="translate(24,484) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M4 4 V19 H20" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M7 15 L11 10 L14 12.5 L18 7" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="7" cy="15" r="1" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="11" cy="10" r="1" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="14" cy="12.5" r="1" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="18" cy="7" r="1" /></g>
+<text x='48' y='498' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>MLOps</text>
+<g transform="translate(24,520) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M4 4 V20 H20" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M8 16 V11" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 16 V7" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M16 16 V9" /></g>
+<text x='48' y='534' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Analytics</text>
+<g transform="translate(24,556) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="12" r="3.25" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 3.5 V6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 18 V20.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M3.5 12 H6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M18 12 H20.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M6 6 L7.8 7.8" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M16.2 16.2 L18 18" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M18 6 L16.2 7.8" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M7.8 16.2 L6 18" /></g>
+<text x='48' y='570' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Settings</text>
+<circle cx='28' cy='864' r='4' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='40' y='868' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Muse · connected</text>
+<line x1='248' y1='64' x2='1440' y2='64' stroke='#2A2B2E' stroke-width='1' />
+<text x='280' y='40' font-family='Noto Sans' font-size='20' font-weight='500' fill='#E8E7E3' text-anchor='start'>Tasks</text>
+<text x='280' y='58' font-family='Noto Sans' font-size='13' font-weight='400' fill='#B0AFAA' text-anchor='start'>Acquire track and task list</text>
+<rect x='280' y='96' width='1128' height='272' rx='16' fill='#17181A' stroke='#2A2B2E' stroke-width='1' />
+<text x='300' y='124' font-family='Noto Sans' font-size='14' font-weight='500' fill='#E8E7E3' text-anchor='start'>Acquire track</text>
+<line x1='371' y1='196' x2='1317' y2='196' stroke='#2A2B2E' stroke-width='1' />
+<text x='371' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>01</text>
+<circle cx='371' cy='196' r='12' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='371' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Discover</text>
+<text x='371' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>done</text>
+<text x='371' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='489' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>02</text>
+<circle cx='489' cy='196' r='12' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='489' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Match</text>
+<text x='489' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>done</text>
+<text x='489' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='607' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>03</text>
+<circle cx='607' cy='196' r='12' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='607' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Select</text>
+<text x='607' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>done</text>
+<text x='607' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='725' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>04</text>
+<circle cx='725' cy='196' r='12' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='725' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Decide</text>
+<text x='725' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>done</text>
+<text x='725' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 1</text>
+<text x='843' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>05</text>
+<circle cx='843' cy='196' r='12' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='843' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Draft</text>
+<text x='843' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>done</text>
+<text x='843' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='961' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>06</text>
+<circle cx='961' cy='196' r='12' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='961' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Request</text>
+<text x='961' y='246' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>submission</text>
+<text x='961' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>done</text>
+<text x='961' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='1079' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>07</text>
+<circle cx='1079' cy='196' r='12' fill='#E0A43A' stroke='none' stroke-width='1' />
+<text x='1079' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Wait for</text>
+<text x='1079' y='246' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>approval</text>
+<text x='1079' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#E8E7E3' text-anchor='middle'>waiting</text>
+<text x='1079' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='1079' y='308' font-family='Noto Sans' font-size='11' font-weight='400' fill='#E0A43A' text-anchor='middle'>current</text>
+<text x='1197' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>08</text>
+<circle cx='1197' cy='196' r='12' fill='#17181A' stroke='#2A2B2E' stroke-width='1' />
+<text x='1197' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Execute</text>
+<text x='1197' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>waiting</text>
+<text x='1197' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='1315' y='164' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>09</text>
+<circle cx='1315' cy='196' r='12' fill='#17181A' stroke='#2A2B2E' stroke-width='1' />
+<text x='1315' y='228' font-family='Noto Sans' font-size='12' font-weight='400' fill='#E8E7E3' text-anchor='middle'>Track</text>
+<text x='1315' y='268' font-family='Noto Sans' font-size='11' font-weight='400' fill='#7A7974' text-anchor='middle'>waiting</text>
+<text x='1315' y='286' font-family='JetBrains Mono' font-size='11' font-weight='400' fill='#B0AFAA' text-anchor='middle'>retries 0</text>
+<text x='312' y='344' font-family='Noto Sans' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>Amber step waits for owner approval</text>
+<rect x='280' y='384' width='1128' height='484' rx='16' fill='#17181A' stroke='#2A2B2E' stroke-width='1' />
+<text x='300' y='412' font-family='Noto Sans' font-size='14' font-weight='500' fill='#E8E7E3' text-anchor='start'>Tasks</text>
+<text x='312' y='452' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Task</text>
+<text x='432' y='452' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Title</text>
+<text x='812' y='452' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>State</text>
+<text x='952' y='452' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Depends on</text>
+<text x='1216' y='452' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Retries</text>
+<line x1='312' y1='464' x2='1376' y2='464' stroke='#2A2B2E' stroke-width='1' />
+<text x='312' y='489.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>task_3f2a</text>
+<text x='432' y='489.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Discover Halden Freight roles</text>
+<text x='812' y='489.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>done</text>
+<text x='952' y='489.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>-</text>
+<text x='1216' y='489.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>0</text>
+<line x1='312' y1='504' x2='1376' y2='504' stroke='#2A2B2E' stroke-width='1' />
+<text x='312' y='529.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>task_7c1d</text>
+<text x='432' y='529.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Match Corvid Clinic Group brief</text>
+<text x='812' y='529.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>done</text>
+<text x='952' y='529.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>after task_3f2a</text>
+<text x='1216' y='529.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>0</text>
+<line x1='312' y1='544' x2='1376' y2='544' stroke='#2A2B2E' stroke-width='1' />
+<text x='312' y='569.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>task_9e4b</text>
+<text x='432' y='569.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Draft proposal for Tallow and Finch</text>
+<text x='812' y='569.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>done</text>
+<text x='952' y='569.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>after task_7c1d</text>
+<text x='1216' y='569.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>1</text>
+<line x1='312' y1='584' x2='1376' y2='584' stroke='#2A2B2E' stroke-width='1' />
+<text x='312' y='609.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>task_2a8f</text>
+<text x='432' y='609.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Request submission approval</text>
+<text x='812' y='609.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>waiting</text>
+<text x='952' y='609.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>after task_9e4b</text>
+<text x='1216' y='609.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>0</text>
+<line x1='312' y1='624' x2='1376' y2='624' stroke='#2A2B2E' stroke-width='1' />
+<text x='312' y='649.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>task_5d6e</text>
+<text x='432' y='649.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Execute submission to example.com</text>
+<text x='812' y='649.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>waiting</text>
+<text x='952' y='649.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>after task_2a8f</text>
+<text x='1216' y='649.0' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>0</text>
+<line x1='312' y1='664' x2='1376' y2='664' stroke='#2A2B2E' stroke-width='1' />
+<text x='312' y='720' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Tasks run in order, each starts after its dependency completes</text>
+</g>
+<text x='1600' y='96' font-family='JetBrains Mono' font-size='13' font-weight='400' fill='#7A7974' text-anchor='start'>Tasks</text>
+<g id='frame-tasks' transform='translate(1600,104)'>
+<rect x='0' y='0' width='1440' height='900' rx='0' fill='#111213' stroke='none' stroke-width='1' />
+<rect x='0' y='0' width='248' height='900' rx='0' fill='#17181A' stroke='none' stroke-width='1' />
+<line x1='248' y1='0' x2='248' y2='900' stroke='#2A2B2E' stroke-width='1' />
+<circle cx='32' cy='32' r='7' fill='none' stroke='#E8E7E3' stroke-width='1' />
+<circle cx='32' cy='32' r='3' fill='none' stroke='#E8E7E3' stroke-width='1' />
+<line x1='32' y1='32' x2='38' y2='26' stroke='#E8E7E3' stroke-width='1' />
+<text x='48' y='40' font-family='Noto Sans' font-size='16' font-weight='600' fill='#E8E7E3' text-anchor='start'>Project Radar</text>
+<g transform="translate(24,88) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="3.5" y="3.5" width="7" height="7" rx="1.5" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="13.5" y="3.5" width="7" height="7" rx="1.5" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="3.5" y="13.5" width="7" height="7" rx="1.5" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="13.5" y="13.5" width="7" height="7" rx="1.5" /></g>
+<text x='48' y='102' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Overview</text>
+<g transform="translate(24,124) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="12" r="8.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 12 L18 6" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="16" cy="8" r="1" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 3.5 V5.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 18.5 V20.5" /></g>
+<text x='48' y='138' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Opportunities</text>
+<g transform="translate(24,160) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="8" r="3.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M5 20 c0.8-3.5 3.6-5.5 7-5.5 s6.2 2 7 5.5" /></g>
+<text x='48' y='174' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Profile</text>
+<g transform="translate(24,196) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="5" y="4" width="14" height="16" rx="2" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 9 h6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 13 h6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 17 h3.5" /></g>
+<text x='48' y='210' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Proposals</text>
+<g transform="translate(24,232) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="6" y="8" width="12" height="11" rx="2.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 8 V5" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="3.5" r="1" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9.5 13 h.01" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M14.5 13 h.01" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9.5 16 h5" /></g>
+<text x='48' y='246' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Agents</text>
+<g transform="translate(24,268) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="9" y="3.5" width="6" height="4" rx="1" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="3.5" y="16.5" width="6" height="4" rx="1" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="14.5" y="16.5" width="6" height="4" rx="1" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 7.5 V11" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 11 H6.5 V16.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 11 H17.5 V16.5" /></g>
+<text x='48' y='282' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Hierarchy</text>
+<rect x='12' y='296' width='224' height='32' rx='8' fill='#1E1F22' stroke='none' stroke-width='1' />
+<rect x='12' y='296' width='2' height='32' rx='0' fill='#E0A43A' stroke='none' stroke-width='1' />
+<g transform="translate(24,304) scale(0.6666666666666666)" stroke="#E0A43A" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="4" y="5" width="3" height="3" rx="0.75" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M10 6.5 h6" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="4" y="10.5" width="3" height="3" rx="0.75" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M10 12 h6" /><ns0:rect xmlns:ns0="http://www.w3.org/2000/svg" x="4" y="16" width="3" height="3" rx="0.75" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M10 17.5 h6" /></g>
+<text x='48' y='318' font-family='Noto Sans' font-size='14' font-weight='500' fill='#E8E7E3' text-anchor='start'>Tasks</text>
+<g transform="translate(24,340) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M20.5 3.5 L4 11 l6.5 2.5 L13 20 z" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M20.5 3.5 L10.5 13.5" /></g>
+<text x='48' y='354' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Submissions</text>
+<g transform="translate(24,376) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 3.5 L19 6 v6 c0 4.5-3 7.5-7 9 c-4-1.5-7-4.5-7-9 V6 z" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 11.5 l2 2 l4-4.5" /></g>
+<text x='48' y='390' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Policies</text>
+<g transform="translate(24,412) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="6" cy="18" r="1.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M5 11.5 a6.5 6.5 0 0 1 6.5 6.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M5 5.5 a12.5 12.5 0 0 1 12.5 12.5" /></g>
+<text x='48' y='426' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Sources</text>
+<g transform="translate(24,448) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M4 20 V9 a8 8 0 0 1 16 0 V20" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M9 20 V13 a3 3 0 0 1 6 0 V20" /></g>
+<text x='48' y='462' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Model gateway</text>
+<g transform="translate(24,484) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M4 4 V19 H20" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M7 15 L11 10 L14 12.5 L18 7" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="7" cy="15" r="1" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="11" cy="10" r="1" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="14" cy="12.5" r="1" /><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="18" cy="7" r="1" /></g>
+<text x='48' y='498' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>MLOps</text>
+<g transform="translate(24,520) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M4 4 V20 H20" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M8 16 V11" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 16 V7" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M16 16 V9" /></g>
+<text x='48' y='534' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Analytics</text>
+<g transform="translate(24,556) scale(0.6666666666666666)" stroke="#B0AFAA" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><ns0:circle xmlns:ns0="http://www.w3.org/2000/svg" cx="12" cy="12" r="3.25" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 3.5 V6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M12 18 V20.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M3.5 12 H6" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M18 12 H20.5" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M6 6 L7.8 7.8" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M16.2 16.2 L18 18" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M18 6 L16.2 7.8" /><ns0:path xmlns:ns0="http://www.w3.org/2000/svg" d="M7.8 16.2 L6 18" /></g>
+<text x='48' y='570' font-family='Noto Sans' font-size='14' font-weight='400' fill='#B0AFAA' text-anchor='start'>Settings</text>
+<circle cx='28' cy='864' r='4' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='40' y='868' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Muse · connected</text>
+<line x1='248' y1='64' x2='1440' y2='64' stroke='#2A2B2E' stroke-width='1' />
+<text x='280' y='40' font-family='Noto Sans' font-size='20' font-weight='500' fill='#E8E7E3' text-anchor='start'>Tasks</text>
+<text x='280' y='58' font-family='Noto Sans' font-size='13' font-weight='400' fill='#B0AFAA' text-anchor='start'>Resumed workflow after restart</text>
+<rect x='280' y='96' width='1128' height='320' rx='16' fill='#17181A' stroke='#2A2B2E' stroke-width='1' />
+<text x='300' y='124' font-family='Noto Sans' font-size='14' font-weight='500' fill='#E8E7E3' text-anchor='start'>Resumed workflow</text>
+<text x='312' y='144' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Checkpoint 2026-12-07 09:12, state saved after draft, resumed at request submission with no work repeated</text>
+<text x='312' y='200' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Halden Freight, senior platform role, $4,800</text>
+<circle cx='316' cy='236' r='4' fill='#6DAE7F' stroke='none' stroke-width='1' />
+<text x='326' y='240' font-family='Noto Sans' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>done</text>
+<text x='460' y='240' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Draft complete, task_9e4b</text>
+<circle cx='316' cy='276' r='4' fill='#E0A43A' stroke='none' stroke-width='1' />
+<text x='326' y='280' font-family='Noto Sans' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>waiting human</text>
+<text x='460' y='280' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Request submission approval, task_2a8f</text>
+<circle cx='316' cy='316' r='4' fill='#B0AFAA' stroke='none' stroke-width='1' />
+<text x='326' y='320' font-family='Noto Sans' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>waiting</text>
+<text x='460' y='320' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Execute submission, task_5d6e</text>
+<circle cx='316' cy='356' r='4' fill='#B0AFAA' stroke='none' stroke-width='1' />
+<text x='326' y='360' font-family='Noto Sans' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>waiting</text>
+<text x='460' y='360' font-family='Noto Sans' font-size='13' font-weight='400' fill='#E8E7E3' text-anchor='start'>Track outcome, task_8h3j</text>
+<rect x='280' y='432' width='1128' height='436' rx='16' fill='#17181A' stroke='#2A2B2E' stroke-width='1' />
+<text x='300' y='460' font-family='Noto Sans' font-size='14' font-weight='500' fill='#E8E7E3' text-anchor='start'>Restart log</text>
+<text x='312' y='488' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>2026-12-07 09:10  worker stopped at draft</text>
+<text x='312' y='524' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>2026-12-07 09:12  checkpoint saved for task_9e4b</text>
+<text x='312' y='560' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>2026-12-07 09:14  worker restarted, checkpoint loaded</text>
+<text x='312' y='596' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>2026-12-07 09:15  resumed at request submission</text>
+<text x='312' y='632' font-family='JetBrains Mono' font-size='12' font-weight='400' fill='#B0AFAA' text-anchor='start'>2026-12-07 09:16  approval request sent to owner</text>
+<text x='312' y='800' font-family='Noto Sans' font-size='12' font-weight='400' fill='#7A7974' text-anchor='start'>Restart repeated no completed step</text>
+</g>
+</svg>

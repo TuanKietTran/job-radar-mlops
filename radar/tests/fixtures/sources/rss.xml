@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss version='2.0'>
+  <channel>
+    <title>Example Gigs Feed</title>
+    <link>https://example.com/opps</link>
+    <description>Fictional freelance opportunities for offline tests.</description>
+    <item>
+      <title>Build a FastAPI webhook service</title>
+      <link>https://example.com/opps/rss-1</link>
+      <guid>rss-1</guid>
+      <description>Build a small FastAPI service that receives webhooks and stores them. Fixed budget $500. Python and SQLite experience required.</description>
+      <pubDate>Mon, 01 Dec 2026 09:00:00 GMT</pubDate>
+      <category>api</category>
+    </item>
+    <item>
+      <title>Design a landing page</title>
+      <link>https://example.com/opps/rss-2</link>
+      <guid>rss-2</guid>
+      <description>Design and build a one-page marketing site. Budget $1,200. Figma files provided.</description>
+      <pubDate>Tue, 02 Dec 2026 10:30:00 GMT</pubDate>
+      <category>design</category>
+    </item>
+  </channel>
+</rss>

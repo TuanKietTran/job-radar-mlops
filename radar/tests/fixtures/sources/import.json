@@ -1,0 +1,24 @@
+[
+  {
+    "id": "json-1",
+    "title": "Review a pull request backlog",
+    "url": "https://example.org/opps/json-1",
+    "description": "Triage and review 30 open pull requests.",
+    "budget": 175,
+    "organization": "Example Org",
+    "skills": ["python", "code review"],
+    "location": "Remote",
+    "published_at": "2026-12-04T08:00:00Z"
+  },
+  {
+    "id": "json-2",
+    "title": "Draft release notes",
+    "url": "https://example.org/opps/json-2",
+    "description": "Draft release notes for a fictional app release.",
+    "budget": "$120",
+    "organization": "Sample Studio",
+    "skills": "writing, changelog",
+    "location": "Remote",
+    "published_at": "2026-12-04T09:00:00Z"
+  }
+]

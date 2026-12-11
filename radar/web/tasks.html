@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Tasks & Workflows - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+</head>
+<body>
+<script type='module'>
+import { api, mount, h, table, badge, fmtDate, fmtRelative, shortId, toast, poll } from './assets/app.js';
+var STATUSES = [['pending', 'Pending'], ['running', 'Running'], ['blocked', 'Blocked'], ['waiting_human', 'Waiting on you'], ['done', 'Done'], ['failed', 'Failed'], ['cancelled', 'Cancelled']];
+var statusFilter = '';
+var selectedTaskId = '';
+var allTasks = [];
+function showValue(v) { return (v === null || v === undefined || v === '') ? 'Not set' : String(v); }
+function listOf(d) { if (Array.isArray(d)) return d; if (d && Array.isArray(d.items)) return d.items; if (d && Array.isArray(d.tasks)) return d.tasks; if (d && Array.isArray(d.workflows)) return d.workflows; return []; }
+function showErr(msg) { err.textContent = msg; err.style.display = ''; }
+function hideErr() { err.textContent = ''; err.style.display = 'none'; }
+function emptyBox(parent, title, text) { parent.replaceChildren(h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, title), h('p', { class: 'empty-text' }, text))); }
+function preBlock(body, label, value) { body.appendChild(h('h3', {}, label)); body.appendChild(h('pre', { class: 'code' }, typeof value === 'string' ? value : JSON.stringify(value, null, 2))); }
+function idLink(id, label) { return h('a', { class: 'link', href: '#', onclick: function (ev) { ev.preventDefault(); selectedTaskId = id; showDetail(id); } }, label || id); }
+function idList(body, label, items) { body.appendChild(h('h3', {}, label)); if (!items || !items.length) { body.appendChild(h('p', { class: 'muted' }, 'None')); return; } var list = h('div', { class: 'list' }); items.forEach(function (x) { var id = typeof x === 'string' ? x : (x.id || JSON.stringify(x)); var label = typeof x === 'string' ? shortId(x) : (x.title || shortId(x.id || '')); list.appendChild(h('div', { class: 'list-item' }, idLink(id, label))); }); body.appendChild(list); }
+function textList(body, label, items) { body.appendChild(h('h3', {}, label)); if (!items || !items.length) { body.appendChild(h('p', { class: 'muted' }, 'None')); return; } var list = h('div', { class: 'list' }); items.forEach(function (x) { list.appendChild(h('div', { class: 'list-item' }, typeof x === 'string' ? x : JSON.stringify(x))); }); body.appendChild(list); }
+function actionBtn(label, fn, title) { return h('button', { class: 'btn btn-ghost btn-xs', title: title || '', onclick: function (ev) { ev.stopPropagation(); runAction(fn); } }, label); }
+async function runAction(fn) { try { await fn(); toast('Done'); load(); } catch (e) { showErr(e.message); } }
+var refreshBtn = h('button', { class: 'btn btn-sm', onclick: function () { load(); } }, 'Refresh');
+var main = mount('Tasks & Workflows', 'tasks', { description: 'Every task the agents run, and the workflows that chain them', actions: [refreshBtn] });
+var stack = h('div', { class: 'stack' });
+main.appendChild(stack);
+var err = h('div', { class: 'notice notice-bad' });
+err.style.display = 'none';
+stack.appendChild(err);
+stack.appendChild(h('div', { class: 'notice' }, 'Tasks run one step at a time. Cancelling a task also cancels its subtasks'));
+var grid = h('div', { class: 'grid-3' });
+stack.appendChild(grid);
+var tasksCard = h('div', { class: 'card card-flush span-2' });
+tasksCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Tasks'), h('div', { class: 'card-desc' }, 'Select a row to see its detail')));
+var tasksContent = h('div', { class: 'card-content' });
+var chipsDiv = h('div', { class: 'tabs' });
+var tasksDiv = h('div', {});
+tasksContent.append(chipsDiv, tasksDiv);
+tasksCard.appendChild(tasksContent);
+grid.appendChild(tasksCard);
+var detailCard = h('div', { class: 'card' });
+detailCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Task detail')));
+var detailDiv = h('div', { class: 'card-content' });
+detailCard.appendChild(detailDiv);
+grid.appendChild(detailCard);
+emptyBox(detailDiv, 'No task selected', 'Select a task to see its input, output, dependencies and checkpoint');
+var wfCard = h('div', { class: 'card card-flush' });
+wfCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Workflows'), h('div', { class: 'card-desc' }, 'Runs that create tasks')));
+var wfContent = h('div', { class: 'card-content' });
+var wfNoteDiv = h('div', {});
+var wfDiv = h('div', {});
+wfContent.append(wfNoteDiv, wfDiv);
+wfCard.appendChild(wfContent);
+stack.appendChild(wfCard);
+var formCard = h('div', { class: 'card' });
+formCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Start a workflow')));
+var formBody = h('div', { class: 'card-content' });
+var kindInput = h('input', { type: 'text', value: 'acquire' });
+var inputArea = h('textarea', { class: 'mono', placeholder: '{}' });
+var startBtn = h('button', { class: 'btn btn-sm', onclick: function () { startWorkflow(); } }, 'Start workflow');
+formBody.appendChild(h('div', { class: 'form-grid' }, h('div', { class: 'field' }, h('label', { class: 'label' }, 'Kind'), kindInput), h('div', { class: 'field' }, h('label', { class: 'label' }, 'Input JSON'), inputArea, h('p', { class: 'hint' }, 'JSON object, leave empty for none'))));
+formBody.appendChild(h('div', { class: 'form-actions' }, startBtn));
+formCard.appendChild(formBody);
+stack.appendChild(formCard);
+async function startWorkflow() { try { var parsed = {}; var raw = inputArea.value.trim(); if (raw) parsed = JSON.parse(raw); await api('/api/workflows', { method: 'POST', body: { kind: kindInput.value.trim() || 'acquire', input: parsed } }); toast('Workflow started'); inputArea.value = ''; load(); } catch (e) { showErr(e.message); } }
+function renderChips(counts) { chipsDiv.replaceChildren(); var all = h('button', { class: 'tab', 'aria-selected': statusFilter === '' ? 'true' : 'false', onclick: function () { statusFilter = ''; load(); } }, 'All ', h('span', { class: 'count' }, String(allTasks.length))); chipsDiv.appendChild(all); STATUSES.forEach(function (pair) { var b = h('button', { class: 'tab', 'aria-selected': statusFilter === pair[0] ? 'true' : 'false', onclick: function () { statusFilter = pair[0]; load(); } }, pair[1] + ' ', h('span', { class: 'count' }, String(counts[pair[0]] || 0))); chipsDiv.appendChild(b); }); }
+function currentStep(row) { if (row.current_step || row.step || row.currentStep) return row.current_step || row.step || row.currentStep; if (Array.isArray(row.steps)) { var active = row.steps.find(function (s) { return ['running', 'waiting_human', 'paused'].includes(s.status); }); if (active) return active.name; var done = row.steps.filter(function (s) { return s.status === 'done'; }); if (done.length) return done[done.length - 1].name; } return 'Not set'; }
+function workflowActions(row) { var wrap = h('span', { class: 'cell-actions' }); if (['pending', 'created', 'paused', 'failed'].includes(row.status)) wrap.appendChild(actionBtn('Run', function () { return api('/api/workflows/' + row.id + '/run', { method: 'POST', body: {} }); })); if (row.status === 'running') wrap.appendChild(actionBtn('Pause', function () { return api('/api/workflows/' + row.id + '/pause', { method: 'POST', body: {} }); })); if (row.status === 'paused' || row.status === 'waiting_human') wrap.appendChild(actionBtn('Resume', function () { return api('/api/workflows/' + row.id + '/resume', { method: 'POST', body: {} }); })); if (!['done', 'failed', 'cancelled'].includes(row.status)) wrap.appendChild(actionBtn('Cancel', function () { return api('/api/workflows/' + row.id + '/cancel', { method: 'POST', body: {} }); })); if (row.status === 'waiting_human') wrap.appendChild(h('a', { class: 'link', href: './submissions.html' }, 'Review in Submissions')); if (!wrap.children.length) wrap.textContent = 'No actions'; return wrap; }
+async function showDetail(id) { try { var t = await api('/api/tasks/' + id); detailDiv.replaceChildren(); detailDiv.appendChild(h('h3', {}, t.title || t.id)); var dl = h('dl', { class: 'dl' }); var pairs = [['Status', showValue(t.status)], ['Skill', showValue(t.skill)], ['Agent', showValue(t.agent_id || t.agent)], ['Attempts', showValue(t.attempts)], ['Created', t.created_at ? fmtDate(t.created_at) : 'Not set'], ['Started', t.started_at ? fmtDate(t.started_at) : 'Not set'], ['Finished', t.finished_at ? fmtDate(t.finished_at) : 'Not set'], ['Lease until', t.lease_until ? fmtDate(t.lease_until) : 'Not set']]; pairs.forEach(function (p) { dl.appendChild(h('dt', {}, p[0])); dl.appendChild(h('dd', {}, p[1])); }); detailDiv.appendChild(dl); if (t.error) detailDiv.appendChild(h('div', { class: 'notice notice-bad' }, String(t.error))); if (t.input !== undefined) preBlock(detailDiv, 'Input', t.input); if (t.output !== undefined) preBlock(detailDiv, 'Output', t.output); if (t.checkpoint !== undefined && t.checkpoint !== null) preBlock(detailDiv, 'Checkpoint', t.checkpoint); idList(detailDiv, 'Depends on', t.depends_on || t.deps); idList(detailDiv, 'Children', t.children); if (t.artifacts !== undefined && t.artifacts !== null) { if (Array.isArray(t.artifacts)) textList(detailDiv, 'Artifacts', t.artifacts); else preBlock(detailDiv, 'Artifacts', t.artifacts); } } catch (e) { showErr(e.message); } }
+async function load() { try { hideErr(); var tasks = listOf(await api('/api/tasks')); allTasks = tasks; var counts = {}; tasks.forEach(function (t) { counts[t.status] = (counts[t.status] || 0) + 1; }); renderChips(counts); var shown = statusFilter ? tasks.filter(function (t) { return t.status === statusFilter; }) : tasks; tasksDiv.replaceChildren(); if (!shown.length) { emptyBox(tasksDiv, 'No tasks', statusFilter ? 'No tasks with this status. Clear the filter to see all tasks' : 'No tasks yet. Start a workflow to create the first task'); } else { var tbl = table([{ key: 'title', label: 'Title' }, { key: 'skill', label: 'Skill', render: function (v, row) { return h('span', { class: 'mono' }, showValue(row.skill)); } }, { key: 'status', label: 'Status', render: function (v, row) { return badge(row.status); } }, { key: 'agent_id', label: 'Agent', render: function (v, row) { var a = row.agent_id || row.agent; return a ? h('span', { class: 'mono', title: String(a) }, shortId(a)) : 'Not set'; } }, { key: 'attempts', label: 'Attempts', align: 'right', render: function (v, row) { return h('span', { class: 'num' }, showValue(row.attempts)); } }, { key: 'started_at', label: 'Started', render: function (v, row) { return (row.started_at || row.started) ? fmtRelative(row.started_at || row.started) : 'Not set'; } }, { key: 'id', label: 'Cancel', render: function (v, row) { return h('span', { class: 'cell-actions' }, actionBtn('Cancel', function () { return api('/api/tasks/' + row.id + '/cancel', { method: 'POST', body: {} }); }, 'Cancels its subtasks too')); } }], shown); tasksDiv.appendChild(tbl); var rows = tasksDiv.querySelectorAll('tbody tr'); rows.forEach(function (tr, i) { tr.style.cursor = 'pointer'; if (shown[i].id === selectedTaskId) tr.classList.add('selected'); tr.addEventListener('click', function () { selectedTaskId = shown[i].id; showDetail(selectedTaskId); }); }); } var wfs = listOf(await api('/api/workflows')); wfNoteDiv.replaceChildren(); var waiting = wfs.filter(function (w) { return w.status === 'waiting_human'; }); if (waiting.length) wfNoteDiv.appendChild(h('div', { class: 'notice' }, h('span', { class: 'live-dot' }), ' A workflow is waiting for a human decision. Review it on the ', h('a', { class: 'link', href: './submissions.html' }, 'Submissions'))); wfDiv.replaceChildren(); if (!wfs.length) { emptyBox(wfDiv, 'No workflows yet', 'Start one below with a kind and input'); } else { wfDiv.appendChild(table([{ key: 'kind', label: 'Kind', render: function (v, row) { return h('span', { class: 'mono' }, showValue(row.kind)); } }, { key: 'status', label: 'Status', render: function (v, row) { return badge(row.status); } }, { key: 'current_step', label: 'Current step', render: function (v, row) { return currentStep(row); } }, { key: 'updated_at', label: 'Updated', render: function (v, row) { return (row.updated_at || row.updated) ? fmtRelative(row.updated_at || row.updated) : 'Not set'; } }, { key: 'id', label: 'Actions', render: function (v, row) { return workflowActions(row); } }], wfs)); } if (selectedTaskId) showDetail(selectedTaskId); } catch (e) { showErr(e.message); } }
+load();
+poll(load, 4000);
+</script>
+</body>
+</html>

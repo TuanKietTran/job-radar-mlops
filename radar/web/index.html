@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Overview - Project Radar</title>
+<link rel='stylesheet' href='assets/app.css'>
+<style>
+.r01-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.r01-stat { background: #17181A; color: #E8E7E3; border: 1px solid #26282B; border-radius: 12px; padding: 16px; }
+.r01-stat-label { color: #9B9D9F; font-size: 13px; }
+.r01-stat-value { color: #E8E7E3; font-size: 32px; font-weight: 700; line-height: 1.2; }
+.r01-hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; align-items: start; }
+.r01-radar-card { background: #111213; color: #E8E7E3; }
+.r01-radar { width: 100%; height: auto; display: block; }
+.r01-ring { fill: none; stroke: #2A2C2F; stroke-width: 1; }
+.r01-axis { stroke: #2A2C2F; stroke-width: 1; }
+.r01-axis-label { fill: #E8E7E3; font-size: 13px; }
+.r01-polygon { fill: rgba(224, 164, 58, 0.18); stroke: #E0A43A; stroke-width: 2; }
+.r01-point { fill: #E0A43A; stroke: #111213; stroke-width: 2; }
+.r01-score-label { fill: #E8E7E3; font-size: 12px; }
+.r01-centre-label { fill: #9B9D9F; font-size: 13px; }
+.r01-legend { margin-top: 8px; }
+@media (max-width: 900px) { .r01-top { grid-template-columns: 1fr; } .r01-hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, h, mount, table, badge, fmtDate, fmtRelative, fmtMoney, shortId, poll, toast } from './assets/app.js';
+const main = mount('Overview', 'overview', {
+  description: 'What the agents found, what they drafted and what needs you',
+  actions: [h('a', { href: 'opportunities.html', class: 'btn btn-sm' }, 'Open opportunities')],
+});
+let errorBox = null;
+async function load() {
+  try {
+    const data = await api('/api/overview');
+    let runtime = {};
+    try { runtime = await api('/api/agents/runtime'); } catch (e) { runtime = {}; }
+    let tasks = [];
+    try { tasks = await api('/api/tasks'); } catch (e) { tasks = []; }
+    let sources = [];
+    try { sources = await api('/api/sources'); } catch (e) { sources = []; }
+    let matches = [];
+    try {
+      const raw = await api('/api/matches?limit=5');
+      const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+      matches = await Promise.all(items.slice(0, 5).map(async (m) => {
+        const entry = { opportunity_id: m.opportunity_id, score: m.score, title: m.title || '', source: m.source || '', category: m.category || m.opportunity_category || '' };
+        if (!entry.title || !entry.source || !entry.category) {
+          try {
+            const opp = await api('/api/opportunities/' + m.opportunity_id);
+            if (!entry.title) entry.title = opp.title || '';
+            if (!entry.source) entry.source = opp.source || opp.source_name || '';
+            if (!entry.category) entry.category = opp.category || opp.opportunity_category || '';
+          } catch (e) {}
+        }
+        return entry;
+      }));
+    } catch (e) { matches = []; }
+    let challenges = [];
+    try { const rawCh = await api('/api/challenges?status=open'); challenges = Array.isArray(rawCh) ? rawCh : (rawCh && Array.isArray(rawCh.items) ? rawCh.items : []); } catch (e) { challenges = []; }
+    let credentials = [];
+    try { const rawCr = await api('/api/credentials'); credentials = Array.isArray(rawCr) ? rawCr : (rawCr && Array.isArray(rawCr.items) ? rawCr.items : []); } catch (e) { credentials = []; }
+    let variants;
+    try { const rawVa = await api('/api/profile/variants'); variants = Array.isArray(rawVa) ? rawVa : (rawVa && Array.isArray(rawVa.items) ? rawVa.items : []); } catch (e) { variants = undefined; }
+    let plan = null;
+    try { plan = await api('/api/autopilot/plan?limit=10'); } catch (e) { plan = null; }
+    let runs = [];
+    try { const rawRuns = await api('/api/autopilot/runs?limit=1'); runs = Array.isArray(rawRuns) ? rawRuns : (rawRuns && Array.isArray(rawRuns.items) ? rawRuns.items : []); } catch (e) { runs = []; }
+    render({ ...(data || {}), runtime, tasks: Array.isArray(tasks) ? tasks : [], sources: Array.isArray(sources) ? sources : (sources && Array.isArray(sources.items) ? sources.items : []), matches, challenges, credentials, variants, plan, runs });
+    if (errorBox) { errorBox.remove(); errorBox = null; }
+  } catch (e) {
+    if (!errorBox) {
+      errorBox = h('div', { class: 'notice notice-bad' }, 'Could not load overview: ' + e.message);
+      main.prepend(errorBox);
+    } else {
+      errorBox.textContent = 'Could not load overview: ' + e.message;
+    }
+  }
+}
+async function handTopMatches(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    await api('/api/tasks/run', { method: 'POST', body: { title: 'Acquire top matches', skill: 'acquire.fanout', input: { min_score: 0, limit: 3 } } });
+    try { await api('/api/agents/runtime/tick', { method: 'POST', body: { rounds: 6 } }); } catch (e) {}
+    toast('Top matches handed to agents');
+    load();
+  } catch (e) {
+    toast('Could not hand top matches to agents: ' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+function num(value) {
+  return value === undefined || value === null ? '-' : value;
+}
+function stage(label, value, discovered, needsYou) {
+  const pct = discovered > 0 && typeof value === 'number' ? Math.max(0, Math.min(100, Math.round(value / discovered * 100))) : 0;
+  const labelEl = h('div', { class: 'stage-label' });
+  if (needsYou) labelEl.appendChild(h('span', { class: 'live-dot' }));
+  labelEl.appendChild(document.createTextNode((needsYou ? ' ' : '') + label));
+  return h('div', { class: needsYou ? 'stage needs-you' : 'stage' },
+    labelEl,
+    h('div', { class: 'stage-value' }, String(num(value))),
+    h('div', { class: 'stage-bar' }, h('span', { style: { width: pct + '%' } })));
+}
+function taskItem(t) {
+  return h('div', { class: 'list-item' },
+    h('span', {}, t.title || t.id || ''),
+    h('span', { class: 'mono', title: t.id || '' }, shortId(t.id)));
+}
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) {
+  const el = document.createElementNS(SVG_NS, tag);
+  if (attrs) Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+  return el;
+}
+function svgText(x, y, value, attrs) {
+  const el = svgEl('text', Object.assign({ x: x, y: y }, attrs || {}));
+  el.textContent = String(value);
+  return el;
+}
+function fitScorePct(score) {
+  if (typeof score !== 'number' || isNaN(score)) return 0;
+  const pct = score <= 1 ? score * 100 : score;
+  return Math.max(0, Math.min(100, pct));
+}
+function fitRadarCard(matches) {
+  const card = h('div', { class: 'card r01-radar-card' });
+  card.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Fit scope'), h('div', { class: 'card-desc' }, 'Top matches by score and category')));
+  const body = h('div', { class: 'card-content r01-radar-body' });
+  if (!matches || matches.length === 0) {
+    body.appendChild(h('p', { class: 'muted' }, 'No ranked opportunities yet'));
+    body.appendChild(h('a', { href: 'opportunities.html', class: 'link' }, 'Open opportunities'));
+    card.appendChild(body);
+    return card;
+  }
+  const labelled = matches.map((m) => {
+    const raw = m.category || m.opportunity_category || '';
+    const category = typeof raw === 'string' && raw.trim() ? raw.trim() : 'Uncategorized';
+    return { title: m.title || m.opportunity_id || '', category: category, score: fitScorePct(m.score), id: m.opportunity_id || '' };
+  });
+  const categories = [];
+  labelled.forEach((item) => { if (categories.indexOf(item.category) === -1) categories.push(item.category); });
+  const size = 560;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 200;
+  const svg = svgEl('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'r01-radar', role: 'img', 'aria-label': 'Fit scope radar' });
+  [25, 50, 75, 100].forEach((pct) => { svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: radius * pct / 100, class: 'r01-ring' })); });
+  const points = labelled.map((item) => {
+    const idx = categories.indexOf(item.category);
+    const angle = -Math.PI / 2 + idx * 2 * Math.PI / categories.length;
+    const r = radius * item.score / 100;
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle), item: item };
+  });
+  categories.forEach((category, idx) => {
+    const angle = -Math.PI / 2 + idx * 2 * Math.PI / categories.length;
+    svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: cx + radius * Math.cos(angle), y2: cy + radius * Math.sin(angle), class: 'r01-axis' }));
+    svg.appendChild(svgText(cx + (radius + 28) * Math.cos(angle), cy + (radius + 28) * Math.sin(angle), category, { class: 'r01-axis-label', 'text-anchor': 'middle' }));
+  });
+  if (points.length >= 3 && categories.length >= 3) {
+    svg.appendChild(svgEl('polygon', { points: points.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' '), class: 'r01-polygon' }));
+  }
+  points.forEach((p) => {
+    const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 6, class: 'r01-point' });
+    const tip = svgEl('title', {});
+    tip.textContent = p.item.title + ' - ' + p.item.category + ' - ' + p.item.score.toFixed(1);
+    circle.appendChild(tip);
+    svg.appendChild(circle);
+    svg.appendChild(svgText(p.x + 10, p.y - 10, p.item.score.toFixed(1), { class: 'r01-score-label' }));
+  });
+  svg.appendChild(svgText(cx, cy, 'Fit', { class: 'r01-centre-label', 'text-anchor': 'middle' }));
+  body.appendChild(svg);
+  const legend = h('div', { class: 'list r01-legend' });
+  labelled.forEach((item) => {
+    const row = h('div', { class: 'list-item' });
+    row.appendChild(h('a', { href: item.id ? 'opportunity.html?id=' + item.id : 'opportunities.html', class: 'link' }, item.title || item.id || 'Untitled'));
+    row.appendChild(h('span', { class: 'muted' }, item.category + ' - ' + item.score.toFixed(1)));
+    legend.appendChild(row);
+  });
+  body.appendChild(legend);
+  card.appendChild(body);
+  return card;
+}
+function render(data) {
+  main.innerHTML = '';
+  const counts = data.counts || {};
+  const runtime = data.runtime || {};
+  const tasks = data.tasks || [];
+  const runningAgents = data.running_agents || [];
+  const pendingApprovals = data.pending_approvals || [];
+  const waitingHuman = tasks.filter((t) => t.status === 'waiting_human');
+  const runningTasks = tasks.filter((t) => t.status === 'running');
+  const discovered = typeof counts.opportunities === 'number' ? counts.opportunities : 0;
+  const awaiting = pendingApprovals.length + waitingHuman.length;
+  const topStats = h('div', { class: 'r01-top' },
+    h('div', { class: 'r01-stat' }, h('div', { class: 'r01-stat-label' }, 'Opportunities'), h('div', { class: 'r01-stat-value' }, String(num(counts.opportunities)))),
+    h('div', { class: 'r01-stat' }, h('div', { class: 'r01-stat-label' }, 'Awaiting approval'), h('div', { class: 'r01-stat-value' }, String(num(awaiting)))),
+    h('div', { class: 'r01-stat' }, h('div', { class: 'r01-stat-label' }, 'Submitted'), h('div', { class: 'r01-stat-value' }, String(num(counts.submissions)))));
+  main.appendChild(topStats);
+  const needsList = h('div', { class: 'list' });
+  let needsCount = 0;
+  pendingApprovals.forEach((a) => { needsCount++; needsList.appendChild(h('div', { class: 'list-item' }, h('a', { href: 'submissions.html', class: 'link' }, 'Approval: ' + shortId(a.subject_id || a.id)), h('span', { class: 'muted' }, a.kind || a.type || 'approval'))); });
+  waitingHuman.forEach((t) => { needsCount++; needsList.appendChild(taskItem(t)); });
+  const challenges = Array.isArray(data.challenges) ? data.challenges : [];
+  challenges.forEach((ch) => { needsCount++; needsList.appendChild(h('div', { class: 'list-item' }, h('a', { href: 'submissions.html', class: 'link' }, 'Challenge: ' + shortId(ch.submission_id || ch.id)), h('span', { class: 'muted' }, ch.type || ch.kind || 'needs answer'))); });
+  const credentials = Array.isArray(data.credentials) ? data.credentials : [];
+  credentials.forEach((c) => { const exp = c.expires_at ? Date.parse(c.expires_at) : NaN; const expired = !isNaN(exp) && exp < Date.now(); const soon = !isNaN(exp) && exp - Date.now() < 7 * 24 * 60 * 60 * 1000; const failed = c.last_verify_status && c.last_verify_status !== 'ok'; if (expired || soon || failed) { needsCount++; const detail = expired ? 'expired' : (failed ? 'verification failed' : 'expires soon'); needsList.appendChild(h('div', { class: 'list-item' }, h('a', { href: 'credentials.html', class: 'link' }, (c.platform || 'credential') + ' ' + (c.kind || '')), h('span', { class: 'muted' }, detail))); } });
+  const variants = Array.isArray(data.variants) ? data.variants : null;
+  if (variants !== null && variants.length === 0) { needsCount++; needsList.appendChild(h('div', { class: 'list-item' }, h('a', { href: 'profile.html', class: 'link' }, 'No CV variants yet'), h('span', { class: 'muted' }, 'import a CV'))); }
+  const needsCard = h('div', { class: 'card' });
+  const needsTitle = h('div', { class: 'card-title' });
+  if (needsCount > 0) needsTitle.appendChild(h('span', { class: 'live-dot' }));
+  needsTitle.appendChild(document.createTextNode((needsCount > 0 ? ' ' : '') + 'Needs you'));
+  needsCard.appendChild(h('div', { class: 'card-header' }, needsTitle, h('div', { class: 'card-desc' }, 'Things waiting on your decision')));
+  const needsBody = h('div', { class: 'card-content' });
+  if (needsCount === 0) { needsBody.appendChild(h('p', { class: 'muted' }, 'Nothing needs you right now')); } else { needsBody.appendChild(needsList); }
+  needsCard.appendChild(needsBody);
+  const hero = h('div', { class: 'r01-hero' });
+  hero.appendChild(fitRadarCard(Array.isArray(data.matches) ? data.matches : []));
+  hero.appendChild(needsCard);
+  main.appendChild(hero);
+  const plan = data.plan || null;
+  const planCounts = plan && plan.counts ? plan.counts : {};
+  const planItems = plan && Array.isArray(plan.items) ? plan.items.slice(0, 10) : [];
+  const runs = Array.isArray(data.runs) ? data.runs : [];
+  const lastRun = runs.length > 0 ? runs[0] : null;
+  const autoCard = h('div', { class: 'card card-flush' });
+  autoCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Autopilot'), h('div', { class: 'card-desc' }, 'What the autopilot plans to do next')));
+  const autoBody = h('div', { class: 'card-content' });
+  if (!plan) {
+    autoBody.appendChild(h('p', { class: 'muted' }, 'Autopilot plan unavailable'));
+  } else {
+    const submitted = typeof planCounts.submitted === 'number' ? planCounts.submitted : 0;
+    const target = typeof planCounts.target === 'number' ? planCounts.target : null;
+    autoBody.appendChild(h('p', {}, target === null ? submitted + ' applications sent' : submitted + ' of ' + target + ' applications sent'));
+    const inFlight = typeof planCounts.in_flight === 'number' ? planCounts.in_flight : 0;
+    const ready = typeof planCounts.eligible_with_route === 'number' ? planCounts.eligible_with_route : 0;
+    autoBody.appendChild(h('p', { class: 'muted' }, ready + ' ready to draft, ' + inFlight + ' in flight'));
+    if (lastRun) {
+      const detail = lastRun.detail || {};
+      const drafted = detail.drafting && typeof detail.drafting.count === 'number' ? detail.drafting.count : 0;
+      const executed = detail.executed && typeof detail.executed.count === 'number' ? detail.executed.count : 0;
+      const skipped = Array.isArray(detail.skipped) ? detail.skipped.length : 0;
+      autoBody.appendChild(h('p', { class: 'muted' }, 'Last run ' + fmtRelative(lastRun.at) + ': ' + drafted + ' drafted, ' + executed + ' executed, ' + skipped + ' skipped'));
+    } else {
+      autoBody.appendChild(h('p', { class: 'muted' }, 'No autopilot run yet'));
+    }
+    if (planItems.length === 0) {
+      autoBody.appendChild(h('p', { class: 'muted' }, 'No planned jobs yet'));
+    } else {
+      autoBody.appendChild(table([
+        { key: 'title', label: 'Title', render: (v, row) => h('a', { href: 'opportunity.html?id=' + row.opportunity_id, class: 'link' }, v || row.opportunity_id || '') },
+        { key: 'organization', label: 'Company', render: (v) => h('span', { class: 'muted' }, v || '-') },
+        { key: 'route', label: 'Route', render: (v) => (v ? badge(v) : h('span', { class: 'muted' }, '-')) },
+        { key: 'cv', label: 'CV', render: (v) => h('span', { class: 'muted' }, v && v.name ? v.name + (typeof v.fit_score === 'number' ? ' (' + v.fit_score.toFixed(1) + ')' : '') : '-') },
+        { key: 'score', label: 'Score', align: 'right', render: (v) => (typeof v === 'number' ? v.toFixed(1) : '-') },
+      ], planItems));
+    }
+  }
+  autoCard.appendChild(autoBody);
+  main.appendChild(autoCard);
+  const grid = h('div', { class: 'grid-3' });
+  const recent = data.recent_opportunities || data.recent || data.opportunities || [];
+  const oppCard = h('div', { class: 'card card-flush span-2' });
+  oppCard.appendChild(h('div', { class: 'card-header' },
+    h('div', { class: 'card-title' }, 'Recent opportunities'),
+    h('div', { class: 'card-desc' }, 'Latest discoveries, newest first')));
+  oppCard.appendChild(table([
+    { key: 'title', label: 'Title', render: (v, row) => h('a', { href: 'opportunity.html?id=' + row.id, class: 'link' }, v || '') },
+    { key: 'organization', label: 'Organization', render: (v) => h('span', { class: 'muted' }, v || '-') },
+    { key: 'status', label: 'Status', render: (v) => badge(v || 'new') },
+    { key: 'budget_min', label: 'Budget', align: 'right', render: (v, row) => fmtMoney(row.budget_min, row.budget_max, row.currency) },
+    { key: 'discovered_at', label: 'Discovered', render: (v) => fmtRelative(v) },
+  ], recent));
+  grid.appendChild(oppCard);
+  const wfCard = h('div', { class: 'card' });
+  wfCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Agent workforce')));
+  const wfBody = h('div', { class: 'card-content' });
+  const dl = h('dl', { class: 'dl' });
+  dl.appendChild(h('dt', {}, 'Agents'));
+  dl.appendChild(h('dd', {}, String(num(counts.agents))));
+  dl.appendChild(h('dt', {}, 'Running'));
+  const runningDd = h('dd', {});
+  if (runningAgents.length > 0) {
+    runningDd.appendChild(h('span', { class: 'live-dot' }));
+    runningDd.appendChild(document.createTextNode(' ' + runningAgents.length));
+  } else {
+    runningDd.textContent = '0';
+  }
+  dl.appendChild(runningDd);
+  dl.appendChild(h('dt', {}, 'Workers configured'));
+  dl.appendChild(h('dd', {}, String(num(runtime.workers))));
+  dl.appendChild(h('dt', {}, 'Runtime'));
+  dl.appendChild(h('dd', {}, runtime.running === undefined ? '-' : (runtime.running ? 'Running' : 'Stopped')));
+  wfBody.appendChild(dl);
+  const taskCounts = runtime.counts || {};
+  const taskEntries = Object.keys(taskCounts).sort().map((k) => [k, taskCounts[k]]);
+  const taskTotal = taskEntries.reduce((sum, entry) => sum + (entry[1] || 0), 0) || counts.tasks || 0;
+  wfBody.appendChild(h('div', { class: 'sep' }));
+  wfBody.appendChild(h('div', { class: 'label' }, 'Tasks by status'));
+  if (taskEntries.length === 0) {
+    wfBody.appendChild(h('p', { class: 'muted' }, 'No tasks'));
+  } else {
+    const statusList = h('div', { class: 'list' });
+    taskEntries.forEach((entry) => {
+      const pct = taskTotal > 0 ? Math.max(0, Math.min(100, Math.round(entry[1] / taskTotal * 100))) : 0;
+      statusList.appendChild(h('div', { class: 'list-item' },
+        h('div', { class: 'row-between' },
+          badge(entry[0]),
+          h('span', { class: 'num' }, String(entry[1]))),
+        h('div', { class: 'bar' }, h('span', { style: { width: pct + '%' } }))));
+    });
+    wfBody.appendChild(statusList);
+  }
+  wfBody.appendChild(h('div', { class: 'sep' }));
+  wfBody.appendChild(h('div', { class: 'label' }, 'Running tasks'));
+  if (runningTasks.length === 0) {
+    wfBody.appendChild(h('p', { class: 'muted' }, 'No running tasks'));
+  } else {
+    const list = h('div', { class: 'list' });
+    runningTasks.forEach((t) => { list.appendChild(taskItem(t)); });
+    wfBody.appendChild(list);
+  }
+  wfBody.appendChild(h('div', { class: 'sep' }));
+  wfBody.appendChild(h('div', { class: 'label' }, 'Waiting on you'));
+  if (waitingHuman.length === 0) {
+    wfBody.appendChild(h('p', { class: 'muted' }, 'Nothing waiting on you'));
+  } else {
+    const list = h('div', { class: 'list' });
+    waitingHuman.forEach((t) => { list.appendChild(taskItem(t)); });
+    wfBody.appendChild(list);
+  }
+  wfCard.appendChild(wfBody);
+  const handBtn = h('button', { class: 'btn-outline btn-sm', type: 'button' }, 'Hand the top matches to agents');
+  handBtn.addEventListener('click', () => handTopMatches(handBtn));
+  wfCard.appendChild(h('div', { class: 'card-footer' }, handBtn));
+  grid.appendChild(wfCard);
+  main.appendChild(grid);
+  const matches = Array.isArray(data.matches) ? data.matches : [];
+  const matchCard = h('div', { class: 'card card-flush' });
+  matchCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Top matches'), h('div', { class: 'card-desc' }, 'Highest scored opportunities')));
+  if (matches.length === 0) {
+    const emptyBody = h('div', { class: 'card-content' });
+    emptyBody.appendChild(h('p', { class: 'muted' }, 'No ranked opportunities yet'));
+    emptyBody.appendChild(h('a', { href: 'opportunities.html', class: 'link' }, 'Open opportunities'));
+    matchCard.appendChild(emptyBody);
+  } else {
+    matchCard.appendChild(table([
+      { key: 'score', label: 'Score', align: 'right', render: (v) => (typeof v === 'number' ? v.toFixed(1) : '-') },
+      { key: 'title', label: 'Title', render: (v, row) => h('a', { href: 'opportunity.html?id=' + row.opportunity_id, class: 'link' }, v || row.opportunity_id || '') },
+      { key: 'source', label: 'Source', render: (v) => h('span', { class: 'muted' }, v || '-') },
+    ], matches));
+  }
+  main.appendChild(matchCard);
+  const sources = data.sources || [];
+  const srcCard = h('div', { class: 'card card-flush' });
+  srcCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Live sources'), h('div', { class: 'card-desc' }, 'Where opportunities come from')));
+  srcCard.appendChild(table([
+    { key: 'name', label: 'Source', render: (v, row) => { const cell = h('div', {}); cell.appendChild(h('a', { href: 'sources.html', class: 'link' }, v || '')); if (row.last_error) cell.appendChild(h('div', { class: 'text-xs muted' }, String(row.last_error))); return cell; } },
+    { key: 'last_run_at', label: 'Last run', render: (v) => fmtRelative(v) },
+    { key: 'last_status', label: 'Status', render: (v, row) => badge(row.enabled === false ? 'disabled' : (v || 'unknown')) },
+    { key: 'items_seen', label: 'Items', render: (v, row) => { const parts = []; if (row.items_seen !== null && row.items_seen !== undefined && row.items_seen !== '') parts.push(row.items_seen + ' seen'); if (row.last_created !== null && row.last_created !== undefined && row.last_created !== '') parts.push(row.last_created + ' new'); if (row.last_duplicate !== null && row.last_duplicate !== undefined && row.last_duplicate !== '') parts.push(row.last_duplicate + ' duplicate'); return parts.length ? parts.join(', ') : '-'; } },
+    { key: 'last_robots_status', label: 'Robots', render: (v) => (v === null || v === undefined || String(v).trim() === '' ? '-' : String(v)) },
+  ], sources));
+  main.appendChild(srcCard);
+  const policyMode = data.policy_mode;
+  if (policyMode) {
+    const actions = document.querySelector('.page-actions');
+    if (actions) {
+      let policyBadge = actions.querySelector('[data-policy-mode]');
+      if (policyBadge) {
+        policyBadge.textContent = policyMode;
+      } else {
+        policyBadge = badge(policyMode);
+        policyBadge.setAttribute('data-policy-mode', '');
+        actions.prepend(policyBadge);
+      }
+    }
+  }
+  const unread = typeof counts.unread_notifications === 'number' ? counts.unread_notifications : 0;
+  const noteCard = h('div', { class: 'card' });
+  noteCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Notifications')));
+  const noteBody = h('div', { class: 'card-content' });
+  noteBody.appendChild(h('p', { class: 'muted' }, unread === 1 ? '1 unread notification' : unread + ' unread notifications'));
+  noteBody.appendChild(h('a', { href: 'settings.html', class: 'link' }, 'View notifications'));
+  noteCard.appendChild(noteBody);
+  main.appendChild(noteCard);
+}
+load();
+poll(load, 5000);
+</script>
+</body>
+</html>

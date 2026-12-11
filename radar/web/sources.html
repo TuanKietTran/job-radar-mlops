@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Sources - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+</head>
+<body>
+<script type='module'>
+import { api, mount, h, table, fmtRelative, shortId, toast, poll } from './assets/app.js';
+const main = mount('Sources', 'sources', { description: 'Where opportunities come from. Live sources respect robots.txt and rate limits' });
+const stack = h('div', { class: 'stack' });
+main.append(stack);
+const err = h('div', { class: 'notice notice-bad' });
+err.style.display = 'none';
+stack.append(err);
+function showErr(msg) { if (!msg) { err.style.display = 'none'; err.textContent = ''; return; } err.textContent = msg; err.style.display = ''; }
+const $ = (id) => document.getElementById(id);
+let kinds = [];
+let editingId = null;
+function fmtSchedule(min) { if (min === null || min === undefined || min === '') return '-'; if (min % 1440 === 0) return 'every ' + (min / 1440 * 24) + ' h'; if (min % 60 === 0) return 'every ' + (min / 60) + ' h'; return 'every ' + min + ' min'; }
+function isCount(v) { return v !== null && v !== undefined && v !== ''; }
+function lastResult(row) { const parts = []; if (isCount(row.items_seen)) parts.push(row.items_seen + ' found'); if (isCount(row.last_created)) parts.push(row.last_created + ' new'); if (isCount(row.last_duplicate)) parts.push(row.last_duplicate + ' duplicate'); return parts.length ? parts.join(', ') : '-'; }
+function robotsLabel(row) { const v = row.last_robots_status; if (v === null || v === undefined || String(v).trim() === '') return 'Robots: unavailable'; return 'Robots: ' + String(v); }
+const listCard = h('div', { class: 'card card-flush' });
+listCard.append(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Sources'), h('div', { class: 'card-desc' }, 'Connectors that fetch new opportunities')));
+const listBody = h('div', {});
+listCard.append(listBody);
+stack.append(listCard);
+const formCard = h('div', { class: 'card' });
+const formTitle = h('div', { class: 'card-title' }, 'Add source');
+formCard.append(h('div', { class: 'card-header' }, formTitle, h('div', { class: 'card-desc' }, 'Kinds come from the registry')));
+const formContent = h('div', { class: 'card-content' });
+const formGrid = h('div', { class: 'form-grid' });
+function field(labelText, input) { const f = h('div', { class: 'field' }); f.append(h('label', { class: 'label' }, labelText)); f.append(input); return f; }
+const nameInput = h('input', { id: 'sName', placeholder: 'e.g. Example RSS' });
+const kindSelect = h('select', { id: 'sKind' });
+const kindHint = h('div', { class: 'hint', id: 'sKindHint' });
+const schedInput = h('input', { id: 'sSched', type: 'number', value: '60', min: '1' });
+const enabledInput = h('input', { id: 'sEnabled', type: 'checkbox' });
+enabledInput.checked = true;
+const configInput = h('textarea', { id: 'sConfig', class: 'mono', rows: '5' });
+configInput.value = '{"url": "https://example.com/feed"}';
+const configErr = h('div', { class: 'field-error', id: 'sConfigErr' });
+configErr.style.display = 'none';
+const kindField = field('Kind', kindSelect);
+kindField.append(kindHint);
+formGrid.append(field('Name', nameInput), kindField, field('Schedule (minutes)', schedInput), field('Enabled', enabledInput), field('Config (JSON)', configInput));
+formContent.append(formGrid, configErr);
+const formActions = h('div', { class: 'form-actions' });
+const addBtn = h('button', { class: 'btn btn-sm', id: 'sAdd' }, 'Add');
+const cancelBtn = h('button', { class: 'btn-ghost btn-sm', id: 'sCancel' }, 'Cancel');
+cancelBtn.style.display = 'none';
+formActions.append(addBtn, cancelBtn);
+formContent.append(formActions);
+formContent.append(h('div', { class: 'hint' }, 'Config keys depend on the kind, e.g. rss needs url and category, json_api needs url, items_path and fields.'));
+formCard.append(formContent);
+stack.append(formCard);
+function updateKindHint() { const k = kinds.find((x) => (typeof x === 'string' ? x : (x.kind || x.name)) === kindSelect.value); kindHint.textContent = k && typeof k === 'object' ? (k.description || '') : ''; }
+kindSelect.addEventListener('change', updateKindHint);
+configInput.addEventListener('input', () => { try { JSON.parse(configInput.value || '{}'); configErr.style.display = 'none'; configErr.textContent = ''; } catch (e) { configErr.textContent = 'Config is not valid JSON: ' + e.message; configErr.style.display = ''; } });
+async function setEnabled(row, enabled) { try { await api('/api/sources/' + row.id, { method: 'PATCH', body: { enabled } }); toast(enabled ? 'Source enabled' : 'Source disabled'); load(); } catch (e) { showErr(e.message); } }
+async function runNow(row) { await api('/api/sources/' + row.id + '/run', { method: 'POST', body: {} }); toast('Run finished'); load(); }
+function actionBtn(label, fn) { const b = h('button', { class: 'btn-ghost btn-xs' }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { showErr(e.message); } finally { b.disabled = false; } }); return b; }
+function startEdit(row) { editingId = row.id; nameInput.value = row.name || ''; kindSelect.value = row.kind || ''; updateKindHint(); schedInput.value = row.schedule_minutes || 60; enabledInput.checked = !!row.enabled; configInput.value = JSON.stringify(row.config || {}, null, 2); configErr.style.display = 'none'; formTitle.textContent = 'Edit source'; addBtn.textContent = 'Save changes'; cancelBtn.style.display = ''; formCard.scrollIntoView(); }
+function resetForm() { editingId = null; nameInput.value = ''; schedInput.value = '60'; enabledInput.checked = true; configInput.value = '{"url": "https://example.com/feed"}'; formTitle.textContent = 'Add source'; addBtn.textContent = 'Add'; cancelBtn.style.display = 'none'; }
+cancelBtn.addEventListener('click', resetForm);
+async function load() { showErr(''); try { const kd = await api('/api/sources/kinds'); kinds = Array.isArray(kd) ? kd : (kd && Array.isArray(kd.kinds) ? kd.kinds : []); const cur = kindSelect.value; kindSelect.replaceChildren(); kinds.forEach((k) => { const name = typeof k === 'string' ? k : (k.kind || k.name || k.id); const o = document.createElement('option'); o.value = name; o.textContent = name; kindSelect.append(o); }); if (!kinds.length) { const o = document.createElement('option'); o.value = 'rss'; o.textContent = 'rss'; kindSelect.append(o); } if (cur) kindSelect.value = cur; updateKindHint(); const d = await api('/api/sources'); const srcs = Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : (d && Array.isArray(d.sources) ? d.sources : [])); listBody.replaceChildren(); if (!srcs.length) { listBody.append(h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'No sources yet'), h('div', { class: 'empty-text' }, 'Add one below to start fetching opportunities'))); return; } listBody.append(table([
+{ key: 'name', label: 'Name', render: (v, row) => { const w = h('div', {}); w.append(h('div', {}, row.name || '-')); w.append(h('div', { class: 'mono', title: row.id }, shortId(row.id))); return w; } },
+{ key: 'kind', label: 'Kind', render: (v, row) => h('span', { class: 'badge badge-outline' }, row.kind || '-') },
+{ key: 'enabled', label: 'Enabled', render: (v, row) => { const cb = h('input', { type: 'checkbox' }); cb.checked = !!row.enabled; cb.addEventListener('change', () => setEnabled(row, cb.checked)); return cb; } },
+{ key: 'schedule_minutes', label: 'Schedule', render: (v, row) => fmtSchedule(row.schedule_minutes) },
+{ key: 'last_run_at', label: 'Last run', render: (v, row) => row.last_run_at ? fmtRelative(row.last_run_at) : '-' },
+{ key: 'id', label: 'Last result', render: (v, row) => { const w = h('div', {}); w.append(h('div', { class: 'mono' }, lastResult(row))); w.append(h('div', { class: 'text-xs muted' }, robotsLabel(row))); if (row.last_error) { w.append(h('div', { class: 'text-xs bad' }, String(row.last_error))); } else if (row.last_status && row.last_status !== 'ok') { w.append(h('div', { class: 'text-xs muted' }, row.last_status)); } return w; } },
+{ key: 'id', label: '', align: 'right', render: (v, row) => { const cell = h('div', { class: 'cell-actions' }); cell.append(actionBtn('Run now', () => runNow(row)), actionBtn('Edit', () => { startEdit(row); }), actionBtn(row.enabled ? 'Disable' : 'Enable', () => setEnabled(row, !row.enabled))); return cell; } }
+], srcs)); } catch (e) { showErr(e.message); } }
+addBtn.addEventListener('click', async () => { let cfg = {}; try { cfg = JSON.parse(configInput.value || '{}'); configErr.style.display = 'none'; } catch (e) { configErr.textContent = 'Config is not valid JSON: ' + e.message; configErr.style.display = ''; return; } if (!nameInput.value.trim()) { showErr('Name is required.'); return; } try { const body = { name: nameInput.value.trim(), kind: kindSelect.value, config: cfg, enabled: enabledInput.checked, schedule_minutes: Number(schedInput.value) || 60 }; if (editingId) { await api('/api/sources/' + editingId, { method: 'PATCH', body }); toast('Source updated'); } else { await api('/api/sources', { method: 'POST', body }); toast('Source added'); } resetForm(); load(); } catch (e) { showErr(e.message); } });
+load();
+poll(load, 5000);
+</script>
+</body>
+</html>

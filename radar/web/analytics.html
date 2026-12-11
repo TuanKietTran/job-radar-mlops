@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Analytics - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+<style>
+.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.analytics-grid .card { margin-bottom: 0; }
+.skill-row { display: grid; grid-template-columns: 180px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.skill-row:last-child { border-bottom: 0; }
+.skill-bar { height: 6px; background: var(--muted); border-radius: 2px; display: flex; overflow: hidden; }
+.skill-done { background: var(--text-2); height: 100%; }
+.skill-failed { background: var(--bad); height: 100%; }
+.skill-values { display: flex; gap: 16px; white-space: nowrap; }
+.skill-values .num { margin-right: 4px; }
+.list-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.list-detail { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, mount } from './assets/app.js';
+const main = mount('Analytics', 'analytics', { description: 'How the pipeline and the agents are doing, from recorded data only' });
+const err = document.createElement('p');
+err.className = 'notice notice-bad';
+err.hidden = true;
+main.append(err);
+const body = document.createElement('div');
+main.append(body);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+function fmtNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toLocaleString('en-US') : '0';
+}
+function fmtMoney(v) {
+  return '$' + (Number(v) || 0).toFixed(2);
+}
+function entries(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v.map((e) => ({ label: String(e.label ?? e.key ?? e.name ?? e.role ?? e.skill ?? e.status ?? e.day ?? e.date ?? ''), value: Number(e.value ?? e.count ?? e.total ?? 0) }));
+  if (typeof v === 'object') return Object.entries(v).map(([label, value]) => ({ label, value: Number(value) || 0 }));
+  return [];
+}
+function sortedRows(v) {
+  const rows = entries(v);
+  rows.sort((a, b) => b.value - a.value);
+  return rows;
+}
+function card(title) {
+  const sec = el('section', 'card');
+  sec.append(el('h3', null, title));
+  return sec;
+}
+function listCard(title, data, emptyText, format) {
+  const sec = card(title);
+  const rows = sortedRows(data);
+  const fmt = format || fmtNum;
+  if (!rows.length) { sec.append(el('p', 'empty-text', emptyText)); return sec; }
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const ul = el('ul', 'list');
+  rows.forEach((r) => {
+    const li = el('li', 'list-item');
+    const top = el('div', 'list-top');
+    top.append(el('span', 'mono', r.label));
+    top.append(el('span', 'num', fmt(r.value)));
+    li.append(top);
+    const bar = el('div', 'bar');
+    const fill = el('span');
+    fill.style.width = (r.value > 0 ? Math.max(2, Math.round((r.value / max) * 100)) : 0) + '%';
+    bar.append(fill);
+    li.append(bar);
+    ul.append(li);
+  });
+  sec.append(ul);
+  return sec;
+}
+function tokensCard(title, data) {
+  const sec = card(title);
+  if (!data || typeof data !== 'object' || !Object.keys(data).length) { sec.append(el('p', 'empty-text', 'No usage recorded yet')); return sec; }
+  const days = Object.entries(data).sort((a, b) => (Number(b[1].tokens) || 0) - (Number(a[1].tokens) || 0));
+  const max = Math.max(1, ...days.map((pair) => Number(pair[1].tokens) || 0));
+  const ul = el('ul', 'list');
+  days.forEach((pair) => {
+    const day = pair[0];
+    const v = pair[1] || {};
+    const li = el('li', 'list-item');
+    const top = el('div', 'list-top');
+    top.append(el('span', 'mono', day));
+    top.append(el('span', 'num', fmtNum(v.tokens)));
+    li.append(top);
+    li.append(el('p', 'list-detail', fmtNum(v.tokens_in) + ' in, ' + fmtNum(v.tokens_out) + ' out, ' + fmtMoney(v.cost)));
+    const bar = el('div', 'bar');
+    const fill = el('span');
+    fill.style.width = (Number(v.tokens) > 0 ? Math.max(2, Math.round((Number(v.tokens) / max) * 100)) : 0) + '%';
+    bar.append(fill);
+    li.append(bar);
+    ul.append(li);
+  });
+  sec.append(ul);
+  return sec;
+}
+function dlCard(title, items) {
+  const sec = card(title);
+  const dl = el('dl', 'dl');
+  items.forEach((pair) => {
+    dl.append(el('dt', null, pair[0]));
+    dl.append(el('dd', 'num', pair[1]));
+  });
+  sec.append(dl);
+  return sec;
+}
+function skillCard(data) {
+  const sec = card('Tasks by skill');
+  const rows = sortedRows(data);
+  if (!rows.length) { sec.append(el('p', 'empty-text', 'No tasks yet')); return sec; }
+  const raw = Array.isArray(data) ? data : [];
+  const bySkill = {};
+  raw.forEach((r) => { bySkill[String(r.skill ?? '')] = r; });
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  rows.forEach((r) => {
+    const src = bySkill[r.label] || {};
+    const failed = Number(src.failed) || 0;
+    const done = Math.max(0, r.value - failed);
+    const row = el('div', 'skill-row');
+    row.append(el('span', 'mono', r.label));
+    const bar = el('div', 'skill-bar');
+    const doneSpan = el('span', 'skill-done');
+    doneSpan.style.width = (done > 0 ? Math.max(2, Math.round((done / max) * 100)) : 0) + '%';
+    const failSpan = el('span', 'skill-failed');
+    failSpan.style.width = (failed > 0 ? Math.max(2, Math.round((failed / max) * 100)) : 0) + '%';
+    bar.append(doneSpan, failSpan);
+    row.append(bar);
+    const vals = el('div', 'skill-values');
+    const c = el('span');
+    c.append(el('span', 'num', fmtNum(r.value)));
+    c.append(document.createTextNode(' tasks'));
+    const f = el('span');
+    f.append(el('span', 'num', fmtNum(failed)));
+    f.append(document.createTextNode(' failed'));
+    const a = el('span');
+    a.append(el('span', 'num', fmtNum(Math.round(Number(src.avg_duration_ms) || 0))));
+    a.append(document.createTextNode(' ms avg'));
+    vals.append(c, f, a);
+    row.append(vals);
+    sec.append(row);
+  });
+  return sec;
+}
+function outcomeLabel(key) {
+  const k = String(key === null || key === undefined ? '' : key).trim().toLowerCase().replace(/[-_]+/g, ' ').split(' ').filter(Boolean).join(' ');
+  if (k === 'won') return 'Won';
+  if (k === 'lost') return 'Lost';
+  if (k === 'no reply' || k === 'noreply') return 'No reply';
+  return null;
+}
+function isUnrecorded(key) {
+  const k = String(key === null || key === undefined ? '' : key).trim().toLowerCase();
+  return k === '' || k === 'none' || k === 'null' || k === 'undefined' || k === 'unrecorded';
+}
+function outcomeCard(data, statusData) {
+  const sec = card('Submissions by outcome');
+  const rows = entries(data);
+  const total = entries(statusData).reduce((sum, r) => sum + r.value, 0);
+  const known = { Won: 0, Lost: 0, 'No reply': 0 };
+  const unknown = [];
+  let recorded = 0;
+  rows.forEach((r) => {
+    if (isUnrecorded(r.label)) return;
+    const label = outcomeLabel(r.label);
+    if (label) { known[label] += r.value; recorded += r.value; return; }
+    recorded += r.value;
+    const clean = String(r.label).replace(/[-_]+/g, ' ').trim();
+    unknown.push({ label: clean.charAt(0).toUpperCase() + clean.slice(1), value: r.value });
+  });
+  const unrecorded = Math.max(0, total - recorded);
+  if (!total && !rows.length) { sec.append(el('p', 'empty-text', 'No submissions yet')); return sec; }
+  const ordered = Object.entries(known).map((pair) => ({ label: pair[0], value: pair[1] }));
+  unknown.sort((a, b) => b.value - a.value);
+  ordered.push(...unknown);
+  if (unrecorded > 0) ordered.push({ label: 'No outcome recorded', value: unrecorded });
+  const max = Math.max(1, ...ordered.map((r) => r.value));
+  const ul = el('ul', 'list');
+  ordered.forEach((r) => {
+    const li = el('li', 'list-item');
+    const top = el('div', 'list-top');
+    top.append(el('span', 'mono', r.label));
+    top.append(el('span', 'num', fmtNum(r.value)));
+    li.append(top);
+    const bar = el('div', 'bar');
+    const fill = el('span');
+    fill.style.width = (r.value > 0 ? Math.max(2, Math.round((r.value / max) * 100)) : 0) + '%';
+    bar.append(fill);
+    li.append(bar);
+    ul.append(li);
+  });
+  sec.append(ul);
+  if (recorded === 0) sec.append(el('p', 'empty-text', 'No outcomes recorded yet'));
+  return sec;
+}
+async function load() {
+  err.hidden = true;
+  err.textContent = '';
+  body.replaceChildren();
+  try {
+    const d = await api('/api/analytics');
+    const a = await api('/api/analytics/agents');
+    const win = d.win_rate;
+    body.append(skillCard(a.tasks_by_skill));
+    const grid = el('div', 'analytics-grid');
+    grid.append(dlCard('Outcomes', [['Win rate', win === null || win === undefined ? '-' : String(win)], ['Wins', fmtNum(d.wins)], ['Losses', fmtNum(d.losses)]]));
+    const usage = a.usage || {};
+    grid.append(dlCard('Usage', [['Tokens in', fmtNum(usage.tokens_in)], ['Tokens out', fmtNum(usage.tokens_out)], ['Cost', fmtMoney(usage.cost)], ['Duration', fmtNum(usage.duration_ms) + ' ms'], ['Deepest agent chain', fmtNum(a.max_depth)]]));
+    grid.append(listCard('Agents by role', a.agents_by_role, 'No agents yet'));
+    grid.append(listCard('Agents by status', a.agents_by_status, 'No agents yet'));
+    grid.append(listCard('Tasks by status', a.tasks_by_status, 'No tasks yet'));
+    grid.append(listCard('Opportunities by source', d.opportunities_by_source, 'No opportunities yet'));
+    grid.append(listCard('Opportunities by status', d.opportunities_by_status, 'No opportunities yet'));
+    grid.append(listCard('Opportunities by category', d.opportunities_by_category, 'No opportunities yet'));
+    grid.append(listCard('Opportunities per day', d.opportunities_by_day, 'No opportunities yet'));
+    grid.append(listCard('Match score histogram', d.match_score_histogram, 'No scored opportunities yet'));
+    grid.append(listCard('Proposals by status', d.proposals_by_status, 'No proposals yet'));
+    grid.append(listCard('Submissions by status', d.submissions_by_status, 'No submissions yet'));
+    grid.append(outcomeCard(d.submissions_by_outcome, d.submissions_by_status));
+    grid.append(tokensCard('Tokens per day', d.tokens_by_day));
+    const costRows = d.tokens_by_day && typeof d.tokens_by_day === 'object' ? Object.entries(d.tokens_by_day).map((pair) => ({ label: pair[0], value: Number(pair[1].cost) || 0 })) : [];
+    grid.append(listCard('Cost per day', costRows, 'No cost recorded yet', fmtMoney));
+    body.append(grid);
+  } catch (e) { err.textContent = e.message; err.hidden = false; }
+}
+load();
+</script>
+</body>
+</html>

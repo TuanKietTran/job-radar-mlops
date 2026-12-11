@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "count": 25,
+  "nodes": [
+    "tests/test_standalone_packaging.py::test_wheel_build_and_run_without_source_checkout",
+    "tests/test_migration_release.py::test_migrate_applies_each_migration_once",
+    "tests/test_discovery.py::test_canonical_url_budget_and_date_parsing",
+    "tests/test_discovery.py::test_dedupe_cross_source",
+    "tests/test_intelligence.py::test_profile_facts_and_verified_portfolio",
+    "tests/test_matching.py::test_rank_persists_matches",
+    "tests/test_release_runtime.py::test_agent_selected_model_and_delegation_survive_restart",
+    "tests/test_release_accounting.py::test_unknown_usage_and_cost_remain_unknown",
+    "tests/test_gateway_release.py::test_schema_is_validated_locally_for_every_provider",
+    "tests/test_gateway_release.py::test_session_tool_results_are_translated_to_muse_output",
+    "tests/test_gateway_release.py::test_stream_failure_after_output_never_appends_fallback",
+    "tests/test_release_auth.py::test_auth_login_session_bearer_and_logout",
+    "tests/test_release_auth.py::test_auth_unconfigured_fails_closed",
+    "tests/test_release_scheduler.py::test_scheduler_due_pause_restart_recovery",
+    "tests/test_release_scheduler.py::test_scheduler_reconciliation_and_adapter_provenance",
+    "tests/test_release_workflows.py::test_approved_snapshot_keeps_reviewed_version",
+    "tests/test_release_workflows.py::test_destination_change_invalidates_existing_approval",
+    "tests/test_release_workflows.py::test_request_and_dispatch_are_exclusive_across_connections",
+    "tests/test_release_workflows.py::test_challenge_checkpoint_and_receipt_survive_restart",
+    "tests/test_release_workflows.py::test_running_after_crash_requires_explicit_reconciliation",
+    "tests/test_release_workflows.py::test_ambiguous_failure_is_not_retried_and_receipt_can_be_recorded",
+    "tests/test_release_workflows.py::test_real_submission_stays_disabled_and_cross_adapter_duplicate_is_blocked",
+    "tests/test_release_workflows.py::test_global_and_workflow_pause_block_an_already_approved_attempt",
+    "tests/test_release_acquisition.py::test_custom_simulated_outcomes_do_not_become_real_history",
+    "tests/test_release_acquisition.py::test_recorded_mock_acquisition_requires_approval_and_is_idempotent"
+  ]
+}

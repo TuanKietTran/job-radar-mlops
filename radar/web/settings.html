@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Settings - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<style>
+.notif-item { display: flex; gap: 12px; align-items: flex-start; }
+.notif-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--foreground); flex: none; margin-top: 6px; }
+.notif-dot-read { visibility: hidden; } .notif-item-read .notif-title { color: var(--muted-foreground); font-weight: 400; }
+.notif-body { flex: 1; min-width: 0; }
+.notif-title { font-size: 14px; font-weight: 500; }
+.notif-text { font-size: 13px; color: var(--muted-foreground); margin-top: 2px; }
+.notif-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+.card-content > * + * { margin-top: 12px; }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, mount, table, badge, fmtRelative, shortId, setActions, toast, poll } from './assets/app.js';
+const main = mount('Settings', 'settings', { description: 'How this Radar instance is configured' });
+const refreshBtn = document.createElement('button');
+refreshBtn.className = 'btn btn-sm';
+refreshBtn.textContent = 'Refresh';
+refreshBtn.addEventListener('click', () => load());
+setActions(refreshBtn);
+const stack = document.createElement('div');
+stack.className = 'stack stack-lg';
+main.append(stack);
+const err = document.createElement('div');
+err.className = 'notice notice-bad';
+err.hidden = true;
+stack.append(err);
+function listOf(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.notifications)) return d.notifications;
+  if (d && Array.isArray(d.entries)) return d.entries;
+  return [];
+}
+function cardShell(title, desc, flush) {
+  const c = document.createElement('section');
+  c.className = flush ? 'card card-flush' : 'card';
+  const head = document.createElement('div');
+  head.className = 'card-header';
+  const t = document.createElement('h2');
+  t.className = 'card-title';
+  t.textContent = title;
+  head.append(t);
+  if (desc) { const d = document.createElement('p'); d.className = 'card-desc'; d.textContent = desc; head.append(d); }
+  const body = document.createElement('div');
+  if (!flush) body.className = 'card-content';
+  c.append(head, body);
+  stack.append(c);
+  return body;
+}
+function dlRow(dl, term, valueNode) {
+  const dt = document.createElement('dt');
+  dt.textContent = term;
+  const dd = document.createElement('dd');
+  dd.append(valueNode);
+  dl.append(dt, dd);
+}
+function textNode(s) { return document.createTextNode(s); }
+function monoNode(s) {
+  const el = document.createElement('span');
+  el.className = 'mono';
+  el.textContent = s;
+  return el;
+}
+function envNode(varName, defText) {
+  const wrap = document.createElement('span');
+  const v = document.createElement('span');
+  v.className = 'mono';
+  v.textContent = varName;
+  const d = document.createElement('span');
+  d.className = 'muted';
+  d.textContent = ' default ' + defText;
+  wrap.append(v, d);
+  return wrap;
+}
+function emptyState(title, text) {
+  const e = document.createElement('div');
+  e.className = 'empty';
+  const t = document.createElement('div');
+  t.className = 'empty-title';
+  t.textContent = title;
+  const p = document.createElement('div');
+  p.className = 'empty-text';
+  p.textContent = text;
+  e.append(t, p);
+  return e;
+}
+const healthBody = cardShell('Health', 'Service status and loaded routers', false);
+const envBody = cardShell('Configuration', 'Read-only environment settings', false);
+const notifBody = cardShell('Notifications', 'Newest first', true);
+const auditBody = cardShell('Audit log', 'Most recent entries first', true);
+async function load() {
+  err.hidden = true;
+  err.textContent = '';
+  try {
+    const h = await api('/api/health');
+    healthBody.replaceChildren();
+    const dl = document.createElement('dl');
+    dl.className = 'dl';
+    const dbStatus = h.db_ok === true ? 'ok' : h.db_ok === false ? 'unavailable' : (h.db === 'ok' || h.db === 'unavailable' ? h.db : 'unavailable');
+    dlRow(dl, 'Status', badge(h.status || ''));
+    dlRow(dl, 'Version', textNode(h.version || ''));
+    dlRow(dl, 'Database', textNode(dbStatus));
+    dlRow(dl, 'Routers loaded', textNode(Array.isArray(h.routers_loaded) ? h.routers_loaded.join(', ') : String(h.routers_loaded || '')));
+    if (Array.isArray(h.routers_missing) && h.routers_missing.length) dlRow(dl, 'Routers missing', textNode(h.routers_missing.join(', ')));
+    healthBody.append(dl);
+    envBody.replaceChildren();
+    const envDl = document.createElement('dl');
+    envDl.className = 'dl';
+    dlRow(envDl, 'Provider', envNode('LLM_PROVIDER', 'muse'));
+    dlRow(envDl, 'Workers', envNode('RADAR_WORKERS', 'CPU count'));
+    dlRow(envDl, 'Fixture mode', envNode('RADAR_FIXTURE_MODE', 'on'));
+    dlRow(envDl, 'Real submissions allowed', envNode('RADAR_ALLOW_REAL_SUBMISSIONS', 'off'));
+    const note = document.createElement('p');
+    note.className = 'notice';
+    note.textContent = 'Read-only hints. Change these in the environment and restart the API; there is no in-page editing of environment values.';
+    envBody.append(envDl, note);
+    const notifs = listOf(await api('/api/notifications'));
+    notifBody.replaceChildren();
+    if (!notifs.length) { notifBody.append(emptyState('No notifications yet', 'Notifications will appear here when something needs your attention')); }
+    else {
+      const list = document.createElement('ul');
+      list.className = 'list';
+      notifs.forEach((n) => {
+        const item = document.createElement('li');
+        item.className = n.read ? 'list-item notif-item notif-item-read' : 'list-item notif-item';
+        const dot = document.createElement('span');
+        dot.className = n.read ? 'notif-dot notif-dot-read' : 'notif-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'notif-body';
+        const title = document.createElement('div');
+        title.className = 'notif-title';
+        title.textContent = n.title || n.kind || '';
+        bodyEl.append(title);
+        if (n.body) { const b = document.createElement('div'); b.className = 'notif-text'; b.textContent = n.body; bodyEl.append(b); }
+        const meta = document.createElement('div');
+        meta.className = 'notif-meta';
+        const kind = document.createElement('span');
+        kind.className = 'badge badge-outline';
+        kind.textContent = n.kind || '';
+        const when = document.createElement('span');
+        when.className = 'muted text-sm';
+        when.textContent = fmtRelative(n.at);
+        meta.append(kind, when);
+        if (n.link) { const a = document.createElement('a'); a.className = 'link'; a.href = n.link; a.textContent = 'Open'; meta.append(a); }
+        bodyEl.append(meta);
+        item.append(dot, bodyEl);
+        if (!n.read) {
+          const btn = document.createElement('button');
+          btn.className = 'btn-ghost btn-xs';
+          btn.textContent = 'Mark read';
+          btn.addEventListener('click', async () => { try { await api('/api/notifications/' + n.id + '/read', { method: 'POST', body: {} }); toast('Done'); load(); } catch (e) { err.hidden = false; err.textContent = e.message; } });
+          item.append(btn);
+        }
+        list.append(item);
+      });
+      notifBody.append(list);
+    }
+    const audit = listOf(await api('/api/audit?limit=50'));
+    auditBody.replaceChildren();
+    auditBody.append(table([
+      { key: 'id', label: 'ID', render: (v, row) => { const s = document.createElement('span'); s.className = 'mono'; s.title = row.id; s.textContent = shortId(row.id); return s; } },
+      { key: 'actor', label: 'Actor' },
+      { key: 'action', label: 'Action' },
+      { key: 'subject', label: 'Subject', render: (v, row) => { const s = document.createElement('span'); s.className = 'mono'; s.title = row.subject || ''; s.textContent = row.subject ? shortId(row.subject) : ''; return s; } },
+      { key: 'at', label: 'At', render: (v, row) => fmtRelative(row.at || row.created_at) }
+    ], audit));
+  } catch (e) { err.hidden = false; err.textContent = e.message; }
+}
+load();
+poll(load, 5000);
+</script>
+</body>
+</html>

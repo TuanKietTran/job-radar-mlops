@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Submissions - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+</head>
+<body>
+<script type='module'>
+import { api, h, mount, table, badge, toast, poll } from './assets/app.js';
+const main = mount('Submissions', 'submissions', { description: 'Nothing is submitted without your approval. Verification steps are yours to complete' });
+const err = h('p', { class: 'p2-error' });
+const note = h('div', { class: 'notice' }, 'Submissions are human-approved. Radar never solves a CAPTCHA or MFA step for you. Complete verification yourself in the portal, then press I completed verification.');
+const stack = h('div', { class: 'stack' });
+main.append(note, err, stack);
+function shortId(id) { return id ? String(id).slice(-8) : '-'; }
+function fmtRelative(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const diff = Date.now() - d.getTime();
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' min ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' h ago';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function mono(id) {
+  if (!id) return '-';
+  return h('span', { class: 'mono', title: String(id) }, shortId(id));
+}
+function num(v) { return h('span', { class: 'num' }, v === null || v === undefined ? '-' : String(v)); }
+function listOf(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.submissions)) return d.submissions;
+  if (d && Array.isArray(d.approvals)) return d.approvals;
+  if (d && Array.isArray(d.challenges)) return d.challenges;
+  return [];
+}
+function emptyEl(text) { return h('div', { class: 'empty' }, h('div', { class: 'empty-text' }, text)); }
+function card(titleText, withDot) {
+  const c = h('div', { class: 'card card-flush' });
+  const title = h('h2', { class: 'card-title' });
+  let dot = null;
+  if (withDot) { dot = h('span', { class: 'live-dot' }); dot.style.display = 'none'; title.append(dot, document.createTextNode(' ')); }
+  title.append(document.createTextNode(titleText));
+  const head = h('div', { class: 'card-header' }, title);
+  const body = h('div', {});
+  c.append(head, body);
+  stack.append(c);
+  return { body: body, dot: dot };
+}
+function actBtn(label, cls, fn) {
+  const b = h('button', { class: cls, type: 'button' }, label);
+  b.addEventListener('click', async () => { try { await fn(); toast('Done'); load(); } catch (e) { err.textContent = e.message; } });
+  return b;
+}
+function actionsCell() {
+  const cell = h('div', { class: 'cell-actions' });
+  for (let i = 0; i < arguments.length; i++) { cell.append(arguments[i]); }
+  return cell;
+}
+const needsAnswer = card('Needs your answer', true);
+let needsKey = '';
+const approvals = card('Awaiting your approval', true);
+const challenges = card('Verification needed', false);
+const allSubs = card('All submissions', false);
+const outCard = h('div', { class: 'card' });
+const outHead = h('div', { class: 'card-header' }, h('h2', { class: 'card-title' }, 'Record outcome'));
+const outContent = h('div', { class: 'card-content' });
+const outSel = h('select', { 'aria-label': 'Submission' });
+const outSelPlaceholder = document.createElement('option');
+outSelPlaceholder.value = '';
+outSelPlaceholder.textContent = 'Choose submission';
+outSel.append(outSelPlaceholder);
+const OUTCOMES = [['won', 'Won'], ['lost', 'Lost'], ['no_reply', 'No reply']];
+const OUTCOME_LABELS = { won: 'Won', lost: 'Lost', no_reply: 'No reply' };
+const outOutcome = h('select', { 'aria-label': 'Outcome' });
+const outPlaceholder = document.createElement('option');
+outPlaceholder.value = '';
+outPlaceholder.textContent = 'Choose outcome';
+outOutcome.append(outPlaceholder);
+OUTCOMES.forEach(([value, label]) => { const o = document.createElement('option'); o.value = value; o.textContent = label; outOutcome.append(o); });
+const outBtn = h('button', { class: 'btn btn-sm', type: 'button' }, 'Record outcome');
+outContent.append(h('div', { class: 'row' }, outSel, outOutcome, outBtn));
+outCard.append(outHead, outContent);
+stack.append(outCard);
+async function load() {
+  err.textContent = '';
+  try {
+    const subs = listOf(await api('/api/submissions'));
+    const byId = {};
+    subs.forEach((s) => { byId[s.id] = s; });
+    const needs = [];
+    let oppsById = {};
+    try {
+      const opps = listOf(await api('/api/opportunities'));
+      opps.forEach((o) => { oppsById[o.id] = o; });
+    } catch (e) { oppsById = {}; }
+    try {
+      const allChs = listOf(await api('/api/challenges'));
+      allChs.forEach((c) => { if (c.status === 'open' && c.kind === 'needs_answer') needs.push(c); });
+    } catch (e) { needs.length = 0; }
+    const needsKeyNow = needs.map((c) => c.id).join(',');
+    if (needsAnswer.dot) needsAnswer.dot.style.display = needs.length ? '' : 'none';
+    if (needsKeyNow !== needsKey) {
+      needsKey = needsKeyNow;
+      needsAnswer.body.replaceChildren();
+      if (!needs.length) { needsAnswer.body.append(emptyEl('No answers needed - nothing is waiting on you')); }
+      else {
+        needs.forEach((c) => {
+          const sub = byId[c.submission_id];
+          const opp = sub ? oppsById[sub.opportunity_id] : null;
+          const title = opp ? (opp.title || opp.job_title || opp.role || '') : '';
+          const company = opp ? (opp.company || opp.company_name || opp.employer || '') : '';
+          const item = h('div', { class: 'card-content' });
+          const head = h('div', { class: 'row-between' }, h('div', {}, (title || 'Untitled role') + ' - ' + (company || (sub ? sub.opportunity_id : c.submission_id))));
+          item.append(head);
+          const qs = c.checkpoint && Array.isArray(c.checkpoint.questions) ? c.checkpoint.questions : [];
+          const inputs = [];
+          qs.forEach((q) => {
+            const qText = typeof q === 'string' ? q : (q.label || q.text || q.question || q.id || '');
+            const qKey = typeof q === 'string' ? q : (q.id || q.name || qText);
+            const wrap = h('div', { class: 'field' });
+            const lab = h('label', { class: 'label' }, qText);
+            const input = h('input', { type: 'text', placeholder: qText });
+            wrap.append(lab, input);
+            item.append(wrap);
+            inputs.push({ key: qKey, input: input });
+          });
+          const itemErr = h('p', { class: 'field-error' });
+          const saveBtn = h('button', { class: 'btn btn-sm', type: 'button' }, 'Save and resume');
+          saveBtn.addEventListener('click', async () => {
+            itemErr.textContent = '';
+            const answers = {};
+            let filled = false;
+            inputs.forEach((it) => { const v = it.input.value.trim(); if (v) { answers[it.key] = v; filled = true; } });
+            if (!filled) { itemErr.textContent = 'Answer at least one question.'; return; }
+            try { await api('/api/challenges/' + c.id + '/resolve', { method: 'POST', body: { answers: answers } }); toast('Answers saved'); load(); } catch (e) { itemErr.textContent = e.message; }
+          });
+          const actions = h('div', { class: 'form-actions' }, saveBtn);
+          item.append(actions, itemErr);
+          needsAnswer.body.append(item);
+        });
+      }
+    }
+    const prevSel = outSel.value;
+    outSel.replaceChildren();
+    const ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = 'Choose submission';
+    outSel.append(ph);
+    subs.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.id + ' - ' + (s.status || ''); outSel.append(o); });
+    if (prevSel && subs.some((s) => s.id === prevSel)) outSel.value = prevSel;
+    allSubs.body.replaceChildren();
+    if (!subs.length) { allSubs.body.append(emptyEl('No submissions yet — approved proposals will appear here')); }
+    else {
+      allSubs.body.append(table([
+        { key: 'opportunity_id', label: 'Opportunity', render: (v, row) => mono(row.opportunity_id) },
+        { key: 'status', label: 'Status', render: (v, row) => badge(row.status) },
+        { key: 'adapter', label: 'Adapter', render: (v, row) => h('span', { class: 'mono' }, row.adapter || '-') },
+        { key: 'attempts', label: 'Attempts', render: (v, row) => num(row.attempts) },
+        { key: 'idempotency_key', label: 'Idempotency key', render: (v, row) => mono(row.idempotency_key) },
+        { key: 'receipt', label: 'Receipt', render: (v, row) => row.receipt || '-' },
+        { key: 'outcome', label: 'Outcome', render: (v, row) => row.outcome ? badge(OUTCOME_LABELS[row.outcome] || row.outcome) : '-' },
+        { key: 'updated_at', label: 'Updated', render: (v, row) => fmtRelative(row.updated_at) },
+        { key: 'id', label: 'Actions', render: (v, row) => actionsCell(actBtn('Execute', 'btn-ghost btn-xs', () => api('/api/submissions/' + row.id + '/execute', { method: 'POST', body: {} }))) }
+      ], subs));
+    }
+    const apps = listOf(await api('/api/approvals'));
+    const pending = apps.filter((a) => a.status === 'pending');
+    if (approvals.dot) approvals.dot.style.display = pending.length ? '' : 'none';
+    approvals.body.replaceChildren();
+    if (!pending.length) { approvals.body.append(emptyEl('No approvals waiting — nothing needs your decision')); }
+    else {
+      approvals.body.append(table([
+        { key: 'subject_id', label: 'Opportunity', render: (v, row) => { const s = byId[row.subject_id]; return s ? mono(s.opportunity_id) : mono(row.subject_id); } },
+        { key: 'subject_id', label: 'Proposal version', render: (v, row) => { const s = byId[row.subject_id]; return s ? mono(s.proposal_id) : '-'; } },
+        { key: 'subject_id', label: 'Adapter', render: (v, row) => { const s = byId[row.subject_id]; return s && s.adapter ? h('span', { class: 'mono' }, s.adapter) : '-'; } },
+        { key: 'requested_at', label: 'Requested', render: (v, row) => fmtRelative(row.requested_at) },
+        { key: 'id', label: 'Actions', render: (v, row) => actionsCell(actBtn('Approve', 'btn btn-xs', () => api('/api/approvals/' + row.id + '/approve', { method: 'POST', body: {} })), actBtn('Reject', 'btn-outline btn-xs', () => api('/api/approvals/' + row.id + '/reject', { method: 'POST', body: { reason: 'Rejected from Submissions page' } }))) }
+      ], pending));
+    }
+    const chs = listOf(await api('/api/challenges'));
+    const open = chs.filter((c) => c.status === 'open');
+    challenges.body.replaceChildren();
+    if (!open.length) { challenges.body.append(emptyEl('No open challenges — nothing to verify')); }
+    else {
+      challenges.body.append(table([
+        { key: 'submission_id', label: 'Submission', render: (v, row) => mono(row.submission_id) },
+        { key: 'kind', label: 'Kind' },
+        { key: 'checkpoint', label: 'Checkpoint' },
+        { key: 'created_at', label: 'Created', render: (v, row) => fmtRelative(row.created_at) },
+        { key: 'id', label: 'Resolve', render: (v, row) => actionsCell(actBtn('I completed verification', 'btn-outline btn-xs', () => api('/api/challenges/' + row.id + '/resolve', { method: 'POST', body: {} }))) }
+      ], open));
+    }
+  } catch (e) { err.textContent = e.message; }
+}
+outBtn.addEventListener('click', async () => {
+  if (!outSel.value || !outOutcome.value) { err.textContent = 'Pick a submission and an outcome.'; return; }
+  try { await api('/api/submissions/' + outSel.value + '/outcome', { method: 'POST', body: { outcome: outOutcome.value } }); toast('Outcome recorded'); outOutcome.value = ''; load(); } catch (e) { err.textContent = e.message; }
+});
+load();
+poll(load, 5000);
+</script>
+</body>
+</html>

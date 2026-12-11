@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8,<10
+build>=1,<2
+setuptools>=77
+wheel
+playwright>=1.48,<2

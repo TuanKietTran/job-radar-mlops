@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<feed xmlns='http://www.w3.org/2005/Atom'>
+  <title>Example Org Opportunities</title>
+  <link href='https://example.org/opps'/>
+  <entry>
+    <title>Write API documentation</title>
+    <link href='https://example.org/opps/atom-1'/>
+    <id>atom-1</id>
+    <updated>2026-12-02T10:00:00Z</updated>
+    <summary>Document a REST API from an OpenAPI spec. Pays $800. Technical writing samples required.</summary>
+  </entry>
+  <entry>
+    <title>Migrate a Postgres database</title>
+    <link href='https://example.org/opps/atom-2'/>
+    <id>atom-2</id>
+    <updated>2026-12-03T11:15:00Z</updated>
+    <summary>Plan and run a zero-downtime Postgres migration. Budget $2,000 - $3,000.</summary>
+  </entry>
+</feed>

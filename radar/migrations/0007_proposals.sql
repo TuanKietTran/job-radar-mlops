@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS proposals (id TEXT PRIMARY KEY, opportunity_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', current_version INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS proposal_versions (id TEXT PRIMARY KEY, proposal_id TEXT NOT NULL REFERENCES proposals(id), n INTEGER NOT NULL, body_md TEXT NOT NULL DEFAULT '', sections TEXT NOT NULL DEFAULT '{}', pricing TEXT, claims TEXT NOT NULL DEFAULT '[]', unsupported TEXT NOT NULL DEFAULT '[]', trace_id TEXT, created_by TEXT NOT NULL DEFAULT 'agent', created_at TEXT NOT NULL, UNIQUE (proposal_id, n));
+CREATE INDEX IF NOT EXISTS idx_proposals_opportunity ON proposals (opportunity_id);
+CREATE INDEX IF NOT EXISTS idx_proposal_versions_proposal ON proposal_versions (proposal_id);

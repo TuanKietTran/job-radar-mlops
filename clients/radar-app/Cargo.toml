@@ -1,0 +1,21 @@
+[package]
+name = "project-radar"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+reqwest = { version = "0.12", features = ["blocking", "rustls-tls", "json"] }
+serde_json = "1.0"
+radar-client = { path = "../radar-client" }
+
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "3c2b1047f5585b0d93c00d0d59e32ab7fa55f115" }

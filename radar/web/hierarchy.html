@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Hierarchy - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<style>
+.hierarchy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .hierarchy-grid { grid-template-columns: 1fr; } }
+.org-scroll { overflow-x: auto; padding: 4px 4px 12px; }
+.org-tree { display: flex; gap: 32px; width: max-content; min-width: 100%; padding: 4px; }
+.org-branch { display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 16px; }
+.org-branch-root { padding-top: 0; }
+.org-branch::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 16px; background: var(--border); }
+.org-branch-root::before { display: none; }
+.org-branch::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--border); }
+.org-branch-root::after { display: none; }
+.org-branch:first-child::after { left: 50%; }
+.org-branch:last-child::after { right: 50%; }
+.org-branch:only-child::after { display: none; }
+.org-stem { width: 1px; height: 16px; background: var(--border); flex: none; }
+.org-node { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; min-width: 160px; max-width: 220px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.org-node:hover { border-color: var(--ring); }
+.org-node.selected { box-shadow: 0 0 0 1px var(--foreground); }
+.org-role { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; font-weight: 500; }
+.org-meta { margin-top: 4px; font-size: 12px; }
+.org-toggle { margin-top: 8px; }
+.org-children { display: flex; gap: 24px; justify-content: center; }
+.detail-tasks { margin-top: 16px; }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, mount, table, badge, fmtDate, poll } from './assets/app.js';
+const main = mount('Hierarchy', 'hierarchy', { description: 'Who spawned whom, and which task waits on which', actions: [] });
+function shortId(id) { return String(id || '').slice(-8); }
+function listOf(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.nodes)) return d.nodes;
+  return [];
+}
+function empty(body, title, text) {
+  const wrap = document.createElement('div');
+  wrap.className = 'empty';
+  const t = document.createElement('p');
+  t.className = 'empty-title';
+  t.textContent = title;
+  wrap.append(t);
+  if (text) {
+    const p = document.createElement('p');
+    p.className = 'empty-text';
+    p.textContent = text;
+    wrap.append(p);
+  }
+  body.append(wrap);
+}
+const stack = document.createElement('div');
+stack.className = 'stack';
+main.append(stack);
+const err = document.createElement('p');
+err.className = 'notice notice-bad';
+err.style.display = 'none';
+stack.append(err);
+const filterRow = document.createElement('div');
+filterRow.className = 'row';
+const filterInput = document.createElement('input');
+filterInput.type = 'search';
+filterInput.placeholder = 'Filter by role or status';
+filterInput.setAttribute('aria-label', 'Filter agents by role or status');
+filterRow.append(filterInput);
+stack.append(filterRow);
+const grid = document.createElement('div');
+grid.className = 'hierarchy-grid';
+stack.append(grid);
+const chartCard = document.createElement('section');
+chartCard.className = 'card';
+const chartHead = document.createElement('div');
+chartHead.className = 'card-header';
+const chartTitle = document.createElement('h2');
+chartTitle.textContent = 'Agent tree';
+chartHead.append(chartTitle);
+chartCard.append(chartHead);
+const orgScroll = document.createElement('div');
+orgScroll.className = 'org-scroll';
+const treeBody = document.createElement('div');
+treeBody.className = 'org-tree';
+orgScroll.append(treeBody);
+chartCard.append(orgScroll);
+grid.append(chartCard);
+const detailCard = document.createElement('section');
+detailCard.className = 'card';
+const detailHead = document.createElement('div');
+detailHead.className = 'card-header';
+const detailTitle = document.createElement('h2');
+detailTitle.textContent = 'Agent details';
+detailHead.append(detailTitle);
+detailCard.append(detailHead);
+const panelBody = document.createElement('div');
+detailCard.append(panelBody);
+grid.append(detailCard);
+const graphCard = document.createElement('section');
+graphCard.className = 'card';
+const graphHead = document.createElement('div');
+graphHead.className = 'card-header';
+const graphTitle = document.createElement('h2');
+graphTitle.textContent = 'Task graph';
+graphHead.append(graphTitle);
+graphCard.append(graphHead);
+const graphBody = document.createElement('div');
+graphBody.className = 'card-content';
+graphCard.append(graphBody);
+stack.append(graphCard);
+let treeData = [];
+let graphNodes = [];
+let graphFailed = false;
+let openIds = new Set();
+let openInit = false;
+let selectedId = null;
+let lastDetail = null;
+let filterText = '';
+function findNode(id) {
+  const stack = [];
+  for (let i = treeData.length - 1; i >= 0; i--) stack.push(treeData[i]);
+  while (stack.length) {
+    const n = stack.pop();
+    if (n.id === id) return n;
+    const kids = n.children || [];
+    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+  }
+  return null;
+}
+function buildTree(container, roots) {
+  container.replaceChildren();
+  if (!roots.length) { empty(container, 'No agents yet', 'Add an agent from the Agents page'); return; }
+  const q = filterText.trim().toLowerCase();
+  let visible = null;
+  if (q) {
+    visible = new Set();
+    const parentOf = new Map();
+    const all = [];
+    const walk = [];
+    for (let i = roots.length - 1; i >= 0; i--) walk.push(roots[i]);
+    while (walk.length) {
+      const n = walk.pop();
+      all.push(n);
+      const kids = n.children || [];
+      for (let i = kids.length - 1; i >= 0; i--) { parentOf.set(kids[i].id, n.id); walk.push(kids[i]); }
+    }
+    for (const n of all) {
+      const hay = ((n.role || '') + ' ' + (n.status || '')).toLowerCase();
+      if (hay.indexOf(q) !== -1) {
+        let cur = n.id;
+        while (cur) { visible.add(cur); cur = parentOf.get(cur); }
+      }
+    }
+    if (!visible.size) { empty(container, 'No agents match that filter', 'Try a different role or status'); return; }
+  }
+  const frames = [];
+  for (let i = roots.length - 1; i >= 0; i--) frames.push({ node: roots[i], parentEl: container, root: true });
+  while (frames.length) {
+    const frame = frames.pop();
+    const n = frame.node;
+    if (visible && !visible.has(n.id)) continue;
+    if (!openInit) openIds.add(n.id);
+    const kids = n.children || [];
+    const visibleKids = visible ? kids.filter((k) => visible.has(k.id)) : kids;
+    const expanded = q ? true : openIds.has(n.id);
+    const showKids = expanded && visibleKids.length > 0;
+    const branch = document.createElement('div');
+    branch.className = 'org-branch' + (frame.root ? ' org-branch-root' : '');
+    const node = document.createElement('div');
+    node.className = 'org-node' + (n.id === selectedId ? ' selected' : '');
+    node.tabIndex = 0;
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', 'Select agent ' + (n.role || n.id));
+    const roleRow = document.createElement('div');
+    roleRow.className = 'org-role';
+    if (n.status === 'running' || n.status === 'waiting_human') {
+      const dot = document.createElement('span');
+      dot.className = 'live-dot';
+      roleRow.append(dot);
+    }
+    const roleText = document.createElement('span');
+    roleText.textContent = n.role || n.id;
+    roleRow.append(roleText, badge(n.status));
+    node.append(roleRow);
+    const meta = document.createElement('div');
+    meta.className = 'org-meta';
+    const metaText = document.createElement('span');
+    metaText.className = 'mono faint';
+    const skillCount = (n.skills || []).length;
+    metaText.textContent = skillCount + (skillCount === 1 ? ' skill' : ' skills') + ' \u00b7 ' + (n.model || 'No model');
+    meta.append(metaText);
+    node.append(meta);
+    if (visibleKids.length) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn-ghost btn-xs org-toggle';
+      toggle.textContent = expanded ? 'Collapse' : 'Expand';
+      toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (openIds.has(n.id)) openIds.delete(n.id); else openIds.add(n.id);
+        buildTree(treeBody, treeData);
+      });
+      node.append(toggle);
+    }
+    node.addEventListener('click', () => { selectAgent(n.id); });
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectAgent(n.id); }
+    });
+    branch.append(node);
+    let kidsWrap = null;
+    if (showKids) {
+      const stem = document.createElement('div');
+      stem.className = 'org-stem';
+      kidsWrap = document.createElement('div');
+      kidsWrap.className = 'org-children';
+      branch.append(stem, kidsWrap);
+    }
+    frame.parentEl.append(branch);
+    if (showKids) {
+      for (let i = visibleKids.length - 1; i >= 0; i--) frames.push({ node: visibleKids[i], parentEl: kidsWrap, root: false });
+    }
+  }
+  openInit = true;
+}
+function renderPanel() {
+  panelBody.replaceChildren();
+  if (!selectedId) { empty(panelBody, 'No agent selected', 'Select an agent in the tree to see its details'); return; }
+  const node = findNode(selectedId);
+  const a = lastDetail || node;
+  if (!a) { empty(panelBody, 'Agent not found', 'That agent is no longer in the tree'); return; }
+  const dl = document.createElement('dl');
+  dl.className = 'dl';
+  const rows = [
+    ['Role', a.role || a.id],
+    ['Model', a.model || 'No model'],
+    ['Skills', (a.skills && a.skills.length) ? a.skills.join(', ') : 'None listed'],
+    ['Created', fmtDate(a.created_at)]
+  ];
+  for (const r of rows) {
+    const dt = document.createElement('dt');
+    dt.textContent = r[0];
+    const dd = document.createElement('dd');
+    dd.textContent = r[1];
+    dl.append(dt, dd);
+  }
+  const parentDt = document.createElement('dt');
+  parentDt.textContent = 'Parent';
+  const parentDd = document.createElement('dd');
+  if (a.parent_id) {
+    const parentId = document.createElement('span');
+    parentId.className = 'mono';
+    parentId.title = a.parent_id;
+    parentId.textContent = shortId(a.parent_id);
+    parentDd.append(parentId);
+  } else {
+    parentDd.textContent = 'None';
+  }
+  dl.append(parentDt, parentDd);
+  const statusDt = document.createElement('dt');
+  statusDt.textContent = 'Status';
+  const statusDd = document.createElement('dd');
+  statusDd.append(badge(a.status));
+  dl.append(statusDt, statusDd);
+  panelBody.append(dl);
+  const tasks = (a && a.tasks) || (node && node.tasks) || [];
+  const tasksHead = document.createElement('h3');
+  tasksHead.className = 'detail-tasks';
+  tasksHead.textContent = 'Tasks';
+  panelBody.append(tasksHead);
+  if (!tasks.length) { empty(panelBody, 'No tasks yet', 'This agent has no tasks yet'); return; }
+  panelBody.append(table([
+    { key: 'title', label: 'Title' },
+    { key: 'status', label: 'Status', render: (v, row) => badge(row.status) },
+    { key: 'skill', label: 'Skill' },
+    { key: 'created_at', label: 'Created', render: (v, row) => fmtDate(row.created_at) }
+  ], tasks));
+}
+async function selectAgent(id) {
+  selectedId = id;
+  try {
+    lastDetail = await api('/api/agents/' + id);
+    err.textContent = '';
+    err.style.display = 'none';
+  } catch (e) { err.textContent = e.message; err.style.display = ''; lastDetail = null; }
+  buildTree(treeBody, treeData);
+  renderPanel();
+}
+function renderGraph() {
+  graphBody.replaceChildren();
+  if (graphFailed) {
+    const p = document.createElement('p');
+    p.className = 'notice';
+    p.textContent = 'Task graph is not available yet';
+    graphBody.append(p);
+    return;
+  }
+  if (!graphNodes.length) { empty(graphBody, 'No tasks in the graph yet', 'Tasks will appear here once agents start work'); return; }
+  const groups = new Map();
+  const order = [];
+  for (const t of graphNodes) {
+    const key = t.parent_task_id || '';
+    if (!groups.has(key)) { groups.set(key, []); order.push(key); }
+    groups.get(key).push(t);
+  }
+  for (const key of order) {
+    const h3 = document.createElement('h3');
+    if (!key) { h3.textContent = 'Top-level tasks'; }
+    else {
+      let parent = null;
+      for (const t of graphNodes) { if (t.id === key) parent = t; }
+      h3.textContent = parent ? 'Tasks under ' + (parent.title || parent.id) : 'Tasks under ' + key;
+    }
+    graphBody.append(h3);
+    const list = document.createElement('ul');
+    list.className = 'list';
+    for (const t of groups.get(key)) {
+      const li = document.createElement('li');
+      li.className = 'list-item';
+      li.id = 'task-' + t.id;
+      const title = document.createElement('span');
+      title.textContent = t.title || t.id;
+      li.append(title, ' ', badge(t.status));
+      const deps = t.depends_on || [];
+      if (deps.length) {
+        const depWrap = document.createElement('span');
+        depWrap.className = 'muted';
+        depWrap.append(document.createTextNode(' after: '));
+        deps.forEach((d, idx) => {
+          if (idx > 0) depWrap.append(document.createTextNode(', '));
+          const depId = typeof d === 'string' ? d : d.id;
+          const dep = graphNodes.find((x) => x.id === depId);
+          const a = document.createElement('a');
+          a.className = 'link';
+          a.href = '#task-' + depId;
+          a.title = depId;
+          a.textContent = (dep && dep.title) || shortId(depId);
+          depWrap.append(a);
+        });
+        li.append(depWrap);
+      }
+      list.append(li);
+    }
+    graphBody.append(list);
+  }
+}
+async function load() {
+  try {
+    treeData = listOf(await api('/api/agents/tree'));
+    err.textContent = '';
+    err.style.display = 'none';
+  } catch (e) { err.textContent = e.message; err.style.display = ''; }
+  try {
+    const g = await api('/api/tasks/graph');
+    graphFailed = false;
+    const nodes = Array.isArray(g) ? g : (g.nodes || []);
+    const edges = (g && g.edges) || [];
+    if (edges.length) {
+      const depMap = {};
+      for (const ed of edges) {
+        if (!ed.to || !ed.from) continue;
+        if (ed.kind && ed.kind !== 'depends_on') continue;
+        if (!depMap[ed.to]) depMap[ed.to] = [];
+        depMap[ed.to].push(ed.from);
+      }
+      for (const n of nodes) { if (!n.depends_on && depMap[n.id]) n.depends_on = depMap[n.id]; }
+    }
+    graphNodes = nodes;
+  } catch (e) { graphFailed = true; graphNodes = []; }
+  buildTree(treeBody, treeData);
+  renderGraph();
+  if (selectedId) renderPanel();
+}
+filterInput.addEventListener('input', () => { filterText = filterInput.value; buildTree(treeBody, treeData); });
+renderPanel();
+poll(load, 5000);
+</script>
+</body>
+</html>

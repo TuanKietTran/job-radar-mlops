@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Profile - Project Radar</title>
+<link rel='stylesheet' href='./assets/app.css'>
+<link rel='stylesheet' href='./assets/pages2.css'>
+<style>
+.skill-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px auto; gap: 8px; align-items: center; }
+.skills-list { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 720px) { .skill-row { grid-template-columns: minmax(0, 1fr) 72px 72px auto; } }
+.pf-skills-links { display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+<script type='module'>
+import { api, mount, h, table, badge, fmtDate, fmtRelative, toast } from './assets/app.js';
+
+function shortId(id) {
+  var s = String(id || '');
+  return s.length <= 8 ? s : s.slice(-8);
+}
+
+function listOf(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.facts)) return d.facts;
+  if (d && Array.isArray(d.portfolio)) return d.portfolio;
+  return [];
+}
+
+function parseList(v) {
+  return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+}
+
+function joinList(v) {
+  return Array.isArray(v) ? v.join(', ') : String(v || '');
+}
+
+function field(labelText, input, extraClass) {
+  return h('div', { class: 'field' + (extraClass ? ' ' + extraClass : '') }, h('label', { class: 'label' }, labelText), input);
+}
+
+var main = mount('Profile', 'profile', { description: 'Your identity, skills and portfolio that proposals may use.' });
+var stack = h('div', { class: 'stack' });
+main.appendChild(stack);
+stack.appendChild(h('div', { class: 'notice' }, 'Proposals may only use these facts'));
+var err = h('p', { class: 'notice notice-bad' });
+err.style.display = 'none';
+stack.appendChild(err);
+
+function showErr(msg) {
+  err.textContent = msg || '';
+  err.style.display = msg ? '' : 'none';
+}
+
+var updatedEl = h('div', { class: 'card-desc' }, 'No profile saved yet');
+var profileCard = h('div', { class: 'card' });
+profileCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Profile'), updatedEl));
+var profileContent = h('div', { class: 'card-content' });
+profileCard.appendChild(profileContent);
+var formGrid = h('div', { class: 'form-grid' });
+profileContent.appendChild(formGrid);
+var nameIn = h('input', { type: 'text', placeholder: 'Your name' });
+var headlineIn = h('input', { type: 'text', placeholder: 'One-line headline' });
+var summaryIn = h('textarea', { placeholder: 'Short summary' });
+var availIn = h('input', { type: 'number', placeholder: 'Hours per week' });
+var rateIn = h('input', { type: 'number', placeholder: 'Minimum rate' });
+var currencyIn = h('input', { type: 'text', placeholder: 'USD' });
+var githubIn = h('input', { type: 'text', placeholder: 'GitHub username or URL' });
+var prefCatIn = h('input', { type: 'text', placeholder: 'Comma separated' });
+var prefTechIn = h('input', { type: 'text', placeholder: 'Comma separated' });
+var exclCatIn = h('input', { type: 'text', placeholder: 'Comma separated' });
+var locIn = h('input', { type: 'text', placeholder: 'Comma separated' });
+formGrid.append(field('Name', nameIn), field('Headline', headlineIn), field('Summary', summaryIn, 'span-2'), field('Availability hours per week', availIn), field('Rate min', rateIn), field('Currency', currencyIn), field('GitHub', githubIn), field('Preferred categories', prefCatIn), field('Preferred technologies', prefTechIn), field('Excluded categories', exclCatIn), field('Locations', locIn));
+profileContent.appendChild(h('div', { class: 'label' }, 'Skills'));
+profileContent.appendChild(h('div', { class: 'hint' }, 'Level 1-5, with years of experience'));
+var skillsBox = h('div', { class: 'skills-list' });
+profileContent.appendChild(skillsBox);
+
+function skillRow(skill) {
+  var row = h('div', { class: 'skill-row' });
+  var name = h('input', { type: 'text', placeholder: 'Skill name' });
+  var level = h('input', { type: 'number', min: '1', max: '5', placeholder: 'Level 1-5' });
+  var years = h('input', { type: 'number', placeholder: 'Years' });
+  if (skill) {
+    name.value = skill.name || '';
+    if (skill.level !== undefined && skill.level !== null) level.value = String(skill.level);
+    if (skill.years !== undefined && skill.years !== null) years.value = String(skill.years);
+  }
+  var remove = h('button', { class: 'btn-ghost btn-xs', type: 'button', onclick: function () { row.remove(); } }, 'Remove');
+  row.append(name, level, years, remove);
+  skillsBox.appendChild(row);
+  return row;
+}
+
+var addSkillBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: function () { skillRow(null); } }, 'Add skill');
+profileContent.appendChild(addSkillBtn);
+var saveBtn = h('button', { class: 'btn', type: 'button', onclick: saveProfile }, 'Save profile');
+profileCard.appendChild(h('div', { class: 'card-footer' }, saveBtn));
+var profileEmpty = h('div', { class: 'card' });
+profileEmpty.appendChild(h('div', { class: 'card-content' }, h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'No profile saved yet'), h('p', { class: 'empty-text' }, 'Fill in the form below or import from GitHub to create one'))));
+profileEmpty.style.display = 'none';
+stack.appendChild(profileEmpty);
+stack.appendChild(profileCard);
+var cvWrap = h('div', {});
+stack.appendChild(cvWrap);
+var cvTableWrap = h('div', {});
+cvWrap.appendChild(cvTableWrap);
+var cvFactsWrap = h('div', {});
+cvWrap.appendChild(cvFactsWrap);
+var cvNameIn = h('input', { type: 'text', placeholder: 'CV name' });
+var cvFileIn = h('input', { type: 'file', accept: 'application/pdf' });
+var cvTextIn = h('textarea', { placeholder: 'Or paste CV text' });
+var cvDefaultIn = h('input', { type: 'checkbox' });
+var cvUploadBtn = h('button', { class: 'btn btn-sm', type: 'button', onclick: importVariant }, 'Import CV');
+var cvUploadErr = h('p', { class: 'notice notice-bad' });
+cvUploadErr.style.display = 'none';
+var cvExpandedId = null;
+function showCvErr(msg) { cvUploadErr.textContent = msg || ''; cvUploadErr.style.display = msg ? '' : 'none'; }
+function cvSkills(row) { var wrap = h('div', {}); var skills = Array.isArray(row.skills) ? row.skills : []; skills.slice(0, 6).forEach(function (s) { wrap.appendChild(h('span', { class: 'badge badge-outline' }, String(s))); }); if (skills.length > 6) wrap.appendChild(h('span', { class: 'badge badge-outline' }, '+' + (skills.length - 6))); return wrap; }
+function cvTextCell(row) { var cell = h('div', {}); if (row.text_method === 'pdf-text') cell.appendChild(badge('text layer')); else if (row.text_method === 'ocr') cell.appendChild(h('span', { class: 'badge' }, 'OCR')); else cell.appendChild(h('span', {}, '-')); if (row.text_chars !== null && row.text_chars !== undefined && row.text_chars !== '') cell.appendChild(h('span', { class: 'muted' }, ' ' + row.text_chars + ' chars')); return cell; }
+function cvActions(row) { var cell = h('div', { class: 'cell-actions' }); var viewBtn = h('button', { class: 'btn-ghost btn-xs', type: 'button', onclick: function () { toggleFacts(row); } }, 'View facts'); var delBtn = h('button', { class: 'btn-ghost btn-xs', type: 'button' }, 'Delete'); delBtn.onclick = function () { deleteVariant(row, delBtn); }; cell.append(viewBtn, delBtn); return cell; }
+async function toggleFacts(row) { if (cvExpandedId === row.id) { cvExpandedId = null; cvFactsWrap.replaceChildren(); return; } cvExpandedId = row.id; try { var v = await api('/api/profile/variants/' + row.id); var facts = Array.isArray(v.facts) ? v.facts : []; var card = h('div', { class: 'card card-flush' }); card.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Facts for ' + (v.name || row.name)), h('div', { class: 'card-desc' }, facts.length === 1 ? '1 fact' : facts.length + ' facts'))); card.appendChild(table([{ key: 'kind', label: 'Kind' }, { key: 'text', label: 'Text' }], facts.map(function (f) { return { kind: f.kind || '', text: f.text || '' }; }))); cvFactsWrap.replaceChildren(card); } catch (e) { showErr(e.message); } }
+async function deleteVariant(row, btn) { if (btn.dataset.armed !== 'yes') { btn.dataset.armed = 'yes'; btn.textContent = 'Confirm delete?'; return; } showErr(''); try { await api('/api/profile/variants/' + row.id, { method: 'DELETE' }); toast('CV profile deleted'); cvExpandedId = null; cvFactsWrap.replaceChildren(); await loadVariants(); } catch (e) { showErr(e.message); } }
+function renderVariants(items) { cvTableWrap.replaceChildren(); var card = h('div', { class: 'card card-flush' }); card.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'CV profiles'), h('div', { class: 'card-desc' }, items.length === 1 ? '1 profile' : items.length + ' profiles'))); card.appendChild(h('div', { class: 'card-content' }, h('p', { class: 'hint' }, 'Radar keeps one profile per CV and picks the best one for each job; facts come only from the CV text'))); card.appendChild(table([{ key: 'name', label: 'Name' }, { key: 'headline', label: 'Headline' }, { key: 'skills', label: 'Skills', render: function (v, row) { return cvSkills(row); } }, { key: 'text_method', label: 'Text', render: function (v, row) { return cvTextCell(row); } }, { key: 'is_default', label: 'Default', render: function (v, row) { return row.is_default ? badge('default') : ''; } }, { key: 'updated_at', label: 'Updated', render: function (v, row) { return fmtRelative(row.updated_at); } }, { key: 'id', label: 'Actions', align: 'right', render: function (v, row) { return cvActions(row); } }], items)); cvTableWrap.appendChild(card); var formCard = h('div', { class: 'card' }); formCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Import CV'), h('div', { class: 'card-desc' }, 'PDF file or pasted text'))); var content = h('div', { class: 'card-content' }); content.appendChild(field('Name', cvNameIn)); content.appendChild(field('PDF file', cvFileIn)); content.appendChild(field('CV text', cvTextIn, 'span-2')); content.appendChild(h('div', { class: 'field' }, h('label', { class: 'label' }, 'Use as default'), cvDefaultIn)); content.appendChild(cvUploadErr); content.appendChild(h('div', { class: 'form-actions' }, cvUploadBtn)); formCard.appendChild(content); cvTableWrap.appendChild(formCard); }
+async function loadVariants() { showCvErr(''); try { renderVariants(listOf(await api('/api/profile/variants'))); } catch (e) { showErr(e.message); } }
+async function importVariant() { showCvErr(''); var name = cvNameIn.value.trim(); if (!name) { showCvErr('Enter a name'); return; } var file = cvFileIn.files && cvFileIn.files[0] ? cvFileIn.files[0] : null; var text = cvTextIn.value.trim(); if (!file && !text) { showCvErr('Choose a PDF file or paste CV text'); return; } var form = new FormData(); form.append('name', name); if (file) form.append('file', file); if (text) form.append('text', text); if (cvDefaultIn.checked) form.append('make_default', 'true'); cvUploadBtn.disabled = true; cvUploadBtn.textContent = 'Reading the CV (OCR can take a minute)'; try { var res = await fetch('/api/profile/variants/import', { method: 'POST', body: form, credentials: 'same-origin' }); var data = null; var txt = await res.text(); if (txt) { try { data = JSON.parse(txt); } catch (e) { data = txt; } } if (!res.ok) { var detail = (data && data.detail) || (data && data.message) || (typeof data === 'string' && data) || ('Import failed: ' + res.status); throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail)); } toast('CV profile imported'); cvNameIn.value = ''; cvFileIn.value = ''; cvTextIn.value = ''; cvDefaultIn.checked = false; await loadVariants(); } catch (e) { showCvErr(e.message); } finally { cvUploadBtn.disabled = false; cvUploadBtn.textContent = 'Import CV'; } }
+var skillsWrap = h('div', {});
+stack.appendChild(skillsWrap);
+
+async function saveProfile() {
+  showErr('');
+  var skills = [];
+  skillsBox.querySelectorAll('.skill-row').forEach(function (row) {
+    var inputs = row.querySelectorAll('input');
+    var sName = inputs[0].value.trim();
+    if (!sName) return;
+    var s = { name: sName };
+    if (inputs[1].value !== '') s.level = parseInt(inputs[1].value, 10);
+    if (inputs[2].value !== '') s.years = parseFloat(inputs[2].value);
+    skills.push(s);
+  });
+  var body = {
+    name: nameIn.value.trim(),
+    headline: headlineIn.value.trim(),
+    summary: summaryIn.value.trim(),
+    github: githubIn.value.trim(),
+    preferred_categories: parseList(prefCatIn.value),
+    preferred_technologies: parseList(prefTechIn.value),
+    excluded_categories: parseList(exclCatIn.value),
+    locations: parseList(locIn.value),
+    skills: skills
+  };
+  if (availIn.value !== '') body.availability_hours_per_week = parseFloat(availIn.value);
+  if (rateIn.value !== '') body.rate_min = parseFloat(rateIn.value);
+  if (currencyIn.value.trim()) body.rate_currency = currencyIn.value.trim();
+  try {
+    var saved = await api('/api/profile', { method: 'PUT', body: body });
+    toast('Profile saved');
+    fillProfile(saved);
+  } catch (e) { showErr(e.message); }
+}
+
+function fillProfile(p) {
+  p = p || {};
+  nameIn.value = p.name || '';
+  headlineIn.value = p.headline || '';
+  summaryIn.value = p.summary || '';
+  availIn.value = p.availability_hours_per_week !== undefined && p.availability_hours_per_week !== null ? String(p.availability_hours_per_week) : '';
+  rateIn.value = p.rate_min !== undefined && p.rate_min !== null ? String(p.rate_min) : '';
+  currencyIn.value = p.rate_currency || '';
+  githubIn.value = p.github || p.github_url || '';
+  prefCatIn.value = joinList(p.preferred_categories);
+  prefTechIn.value = joinList(p.preferred_technologies);
+  exclCatIn.value = joinList(p.excluded_categories);
+  locIn.value = joinList(p.locations);
+  skillsBox.replaceChildren();
+  (p.skills || []).forEach(function (s) { skillRow(s); });
+  updatedEl.textContent = p.updated_at ? 'Saved ' + fmtDate(p.updated_at) : 'No profile saved yet';
+}
+
+function isProfileNotSet(e) {
+  return Boolean(e && /profile not set|404/.test(e.message || ''));
+}
+
+function techList(item) {
+  if (Array.isArray(item.technologies)) return item.technologies;
+  if (typeof item.technologies === 'string') return item.technologies.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  return [];
+}
+
+function skillsFromPortfolio(items) {
+  var list = Array.isArray(items) ? items : [];
+  var verified = list.filter(function (it) { return it && it.verified; });
+  var unverifiedCount = list.length - verified.length;
+  var byKey = {};
+  var order = [];
+  verified.forEach(function (it) {
+    techList(it).forEach(function (t) {
+      var name = String(t).trim();
+      if (!name) return;
+      var key = name.toLowerCase();
+      if (!byKey[key]) { byKey[key] = { name: name, count: 0, items: [] }; order.push(byKey[key]); }
+      byKey[key].count += 1;
+      byKey[key].items.push(it);
+    });
+  });
+  var skills = order.sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); });
+  return { skills: skills, verifiedCount: verified.length, unverifiedCount: unverifiedCount };
+}
+
+function renderPortfolioSkills(items) {
+  skillsWrap.replaceChildren();
+  var derived = skillsFromPortfolio(items);
+  if (!derived.skills.length) {
+    var emptyCard = h('div', { class: 'card' });
+    emptyCard.appendChild(h('div', { class: 'card-content' }, h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'No skills from verified portfolio yet'), h('p', { class: 'empty-text' }, 'Verify a portfolio item to derive skills'))));
+    skillsWrap.appendChild(emptyCard);
+    return;
+  }
+  var card = h('div', { class: 'card card-flush' });
+  card.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Skills from verified portfolio'), h('div', { class: 'card-desc' }, derived.skills.length === 1 ? '1 skill' : derived.skills.length + ' skills')));
+  card.appendChild(table([
+    { key: 'name', label: 'Technology' },
+    { key: 'count', label: 'Items', align: 'right', render: function (v, row) { return h('span', { class: 'num' }, String(row.count)); } },
+    { key: 'items', label: 'Evidence', render: function (v, row) {
+      var links = h('div', { class: 'pf-skills-links' });
+      row.items.forEach(function (it) {
+        var url = it.evidence_url || '';
+        var label = it.title || url || 'Portfolio item';
+        if (url) links.appendChild(h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, label));
+        else links.appendChild(h('span', { class: 'muted' }, label));
+      });
+      return links;
+    } }
+  ], derived.skills));
+  var note = derived.unverifiedCount > 0 ? (derived.unverifiedCount === 1 ? '1 unverified item excluded' : derived.unverifiedCount + ' unverified items excluded') : 'Unverified items excluded';
+  card.appendChild(h('div', { class: 'card-content' }, h('p', { class: 'hint' }, note)));
+  skillsWrap.appendChild(card);
+}
+
+var pfTitle = h('input', { type: 'text', placeholder: 'Project title' });
+var pfUrl = h('input', { type: 'text', placeholder: 'Project URL' });
+var pfDesc = h('textarea', { placeholder: 'Short description' });
+var portfolioCard = h('div', { class: 'card' });
+portfolioCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Portfolio'), h('div', { class: 'card-desc' }, 'Items proposals can cite')));
+var pfContent = h('div', { class: 'card-content' });
+portfolioCard.appendChild(pfContent);
+var pfGrid = h('div', { class: 'form-grid' });
+pfGrid.append(field('Title', pfTitle), field('URL', pfUrl), field('Description', pfDesc, 'span-2'));
+pfContent.appendChild(pfGrid);
+var addPfBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: addPortfolio }, 'Add portfolio item');
+pfContent.appendChild(h('div', { class: 'form-actions' }, addPfBtn));
+stack.appendChild(portfolioCard);
+
+async function addPortfolio() {
+  showErr('');
+  if (!pfTitle.value.trim() || !pfUrl.value.trim()) { showErr('Enter a title and a URL'); return; }
+  var body = { title: pfTitle.value.trim(), url: pfUrl.value.trim() };
+  if (pfDesc.value.trim()) body.description = pfDesc.value.trim();
+  try {
+    await api('/api/profile/portfolio', { method: 'POST', body: body });
+    toast('Portfolio item added');
+    pfTitle.value = '';
+    pfUrl.value = '';
+    pfDesc.value = '';
+    load();
+  } catch (e) { showErr(e.message); }
+}
+
+var pfList = h('div', {});
+stack.appendChild(pfList);
+
+function renderPortfolio(items) {
+  pfList.replaceChildren();
+  if (!items.length) {
+    var emptyCard = h('div', { class: 'card' });
+    emptyCard.appendChild(h('div', { class: 'card-content' }, h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'No portfolio items yet'), h('p', { class: 'empty-text' }, 'Add one above to let proposals cite your work'))));
+    pfList.appendChild(emptyCard);
+    return;
+  }
+  var card = h('div', { class: 'card card-flush' });
+  card.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Portfolio items'), h('div', { class: 'card-desc' }, items.length === 1 ? '1 item' : items.length + ' items')));
+  card.appendChild(table([
+    { key: 'title', label: 'Title' },
+    { key: 'url', label: 'URL', render: function (v, row) { return h('a', { class: 'link', href: row.url, target: '_blank', rel: 'noopener' }, row.url); } },
+    { key: 'verified', label: 'Verified', render: function (v, row) { return badge(row.verified ? 'verified' : 'unverified'); } },
+    { key: 'id', label: 'Verify', render: function (v, row) { return h('div', { class: 'cell-actions' }, h('button', { class: 'btn-ghost btn-xs', type: 'button', onclick: function () { toggleVerified(row); } }, row.verified ? 'Mark unverified' : 'Mark verified')); } }
+  ], items));
+  pfList.appendChild(card);
+}
+
+async function toggleVerified(row) {
+  showErr('');
+  try {
+    await api('/api/profile/portfolio/' + row.id, { method: 'PATCH', body: { verified: !row.verified } });
+    toast('Done');
+    load();
+  } catch (e) { showErr(e.message); }
+}
+
+var factsList = h('div', {});
+stack.appendChild(factsList);
+
+function renderFacts(facts) {
+  factsList.replaceChildren();
+  if (!facts.length) {
+    var emptyCard = h('div', { class: 'card' });
+    emptyCard.appendChild(h('div', { class: 'card-content' }, h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'No verified facts yet'), h('p', { class: 'empty-text' }, 'Save a profile and verify portfolio items to generate facts'))));
+    factsList.appendChild(emptyCard);
+    return;
+  }
+  var rows = facts.map(function (f) { return typeof f === 'string' ? { fact_id: '', text: f } : { fact_id: f.fact_id || f.id || '', text: f.text || '' }; });
+  var card = h('div', { class: 'card card-flush' });
+  card.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Verified facts'), h('div', { class: 'card-desc' }, rows.length === 1 ? '1 fact' : rows.length + ' facts')));
+  card.appendChild(table([
+    { key: 'fact_id', label: 'Fact', render: function (v, row) { return h('span', { class: 'mono', title: row.fact_id }, shortId(row.fact_id)); } },
+    { key: 'text', label: 'Text' }
+  ], rows));
+  factsList.appendChild(card);
+}
+
+var importPath = h('input', { type: 'text', placeholder: 'Path to a profile JSON file on the server' });
+var importCard = h('div', { class: 'card' });
+importCard.appendChild(h('div', { class: 'card-header' }, h('div', { class: 'card-title' }, 'Import'), h('div', { class: 'card-desc' }, 'Enter the path to a profile JSON file on the server')));
+var importContent = h('div', { class: 'card-content' });
+importContent.appendChild(field('Path', importPath));
+importContent.appendChild(h('div', { class: 'form-actions' }, h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: importProfile }, 'Import profile')));
+var githubBtn = h('button', { class: 'btn-outline btn-sm', type: 'button', onclick: importGithub }, 'Import GitHub');
+var githubStatus = h('div', { class: 'card-desc' });
+importContent.appendChild(h('div', { class: 'label' }, 'GitHub'));
+importContent.appendChild(h('div', { class: 'hint' }, 'Import public repositories from the GitHub account in your profile'));
+importContent.appendChild(h('div', { class: 'form-actions' }, githubBtn));
+importContent.appendChild(githubStatus);
+importCard.appendChild(importContent);
+stack.appendChild(importCard);
+
+async function importProfile() {
+  showErr('');
+  if (!importPath.value.trim()) { showErr('Enter a path'); return; }
+  try {
+    var r = await api('/api/profile/import', { method: 'POST', body: { path: importPath.value.trim() } });
+    toast('Profile imported');
+    if (r && r.profile) fillProfile(r.profile);
+    load();
+  } catch (e) { showErr(e.message); }
+}
+
+function numOrLen(v) {
+  if (typeof v === 'number') return v;
+  if (Array.isArray(v)) return v.length;
+  return null;
+}
+
+function pickCount(r, keys) {
+  for (var i = 0; i < keys.length; i++) {
+    var v = numOrLen(r[keys[i]]);
+    if (v !== null) return v;
+  }
+  return null;
+}
+
+function githubResultText(r) {
+  if (!r || typeof r !== 'object') return 'GitHub import done';
+  if (typeof r.message === 'string' && r.message.trim()) return r.message.trim();
+  var added = pickCount(r, ['created', 'added', 'imported']);
+  var skipped = pickCount(r, ['skipped', 'unchanged', 'existing']);
+  var total = pickCount(r, ['total', 'fetched', 'repos']);
+  var parts = [];
+  if (added !== null) parts.push(added === 1 ? '1 repo added' : added + ' repos added');
+  if (skipped !== null) parts.push(skipped + ' already present');
+  if (!parts.length && total !== null) parts.push(total === 1 ? '1 repo imported' : total + ' repos imported');
+  if (!parts.length) return 'GitHub import done';
+  return 'GitHub import done: ' + parts.join(', ');
+}
+
+async function importGithub() {
+  showErr('');
+  githubStatus.textContent = 'Importing GitHub repos...';
+  githubBtn.disabled = true;
+  try {
+    var r = await api('/api/profile/import-github', { method: 'POST', body: { username: githubIn.value.trim() } });
+    var msg = githubResultText(r);
+    githubStatus.textContent = msg;
+    toast(msg);
+    if (r && r.profile) fillProfile(r.profile);
+    await load();
+  } catch (e) {
+    githubStatus.textContent = '';
+    showErr(e.message);
+  } finally {
+    githubBtn.disabled = false;
+  }
+}
+
+async function load() {
+  showErr('');
+  var profileMissing = false;
+  try {
+    var p = null;
+    try { p = await api('/api/profile'); } catch (e) { if (isProfileNotSet(e)) { profileMissing = true; } else { throw e; } }
+    fillProfile(p);
+  } catch (e) { showErr(e.message); }
+  profileEmpty.style.display = profileMissing ? '' : 'none';
+  try {
+    var items = listOf(await api('/api/profile/portfolio'));
+    renderPortfolio(items);
+    if (profileMissing) renderPortfolioSkills(items);
+    else skillsWrap.replaceChildren();
+  } catch (e) { showErr(e.message); }
+  try {
+    renderFacts(listOf(await api('/api/profile/facts')));
+  } catch (e) { showErr(e.message); }
+  await loadVariants();
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Demo file import (JSON)",
+    "kind": "file_import",
+    "config": {
+      "path": "radar/tests/fixtures/sources/import.json",
+      "format": "json"
+    },
+    "enabled": true,
+    "schedule_minutes": 1440
+  },
+  {
+    "name": "Demo file import (CSV)",
+    "kind": "file_import",
+    "config": {
+      "path": "radar/tests/fixtures/sources/import.csv",
+      "format": "csv"
+    },
+    "enabled": true,
+    "schedule_minutes": 1440
+  }
+]

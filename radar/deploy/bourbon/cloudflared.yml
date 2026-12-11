@@ -1,0 +1,11 @@
+# Public route for Project Radar: radar.mashallow.cloud -> api on 127.0.0.1:8795.
+# Reuses the existing named tunnel "jobradar" (its DNS record already existed).
+# Credentials stay on bourbon (secrets\tunnel.json, from `cloudflared tunnel token --cred-file`).
+# Service: NSSM "radar-tunnel" (LocalSystem, auto start), mirrors jcf-tunnel.
+tunnel: 3c4ab54b-a2c8-4c1e-822a-8e63a0c8abf7
+credentials-file: D:\services\project-radar\secrets\tunnel.json
+no-autoupdate: true
+ingress:
+  - hostname: radar.mashallow.cloud
+    service: http://127.0.0.1:8795
+  - service: http_status:404

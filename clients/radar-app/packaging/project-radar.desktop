@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Project Radar
+GenericName=Project triage console
+Comment=Quiet triage console for project leads
+Exec=project-radar
+Icon=project-radar
+Terminal=false
+Categories=Utility;
+Keywords=radar;projects;opportunities;proposals;
+StartupNotify=true
