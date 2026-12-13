@@ -1,4 +1,4 @@
-'''Tests for radar intelligence: profile folded from test_profile.py. Matching folded later when muse-match is free.'''
+'''Tests for radar intelligence: profile folded from test_profile.py. Matching folded later when model-match is free.'''
 from __future__ import annotations
 
 import json

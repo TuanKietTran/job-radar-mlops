@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran). Recovery ladder: example_call, nudge_message, RecoveryError and run_ladder, re-exporting recovery_classify symbols. Synchronous: ask, rearm, note and sleep are plain callables, sleep taking milliseconds.'''
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran). Recovery ladder: example_call, nudge_message, RecoveryError and run_ladder, re-exporting recovery_classify symbols. Synchronous: ask, rearm, note and sleep are plain callables, sleep taking milliseconds.'''
 from __future__ import annotations
 import json, math, time
 from dataclasses import dataclass, field
@@ -28,8 +28,8 @@ except ImportError:
         raise RuntimeError('recovery_classify has not landed yet')
     classify = history_from_transcript = last_tool_output = claims_no_ability = output_wants_more = _not_landed
 __all__ = ['DEFAULT_MAX_RECOVERIES', 'MAX_RECOVERIES_LIMIT', 'MAX_FORMAT_RETRIES', 'TRANSIENT_BACKOFF_MS', 'REARM_BACKOFF_MS', 'FailureKind', 'Classification', 'Attempt', 'ToolOutput', 'ClassifyInput', 'classify', 'history_from_transcript', 'last_tool_output', 'example_call', 'nudge_message', 'claims_no_ability', 'output_wants_more', 'RecoveryError', 'LadderOptions', 'LadderResult', 'clamp_recoveries', 'run_ladder']
-_LEAD = {'ok': '', 'refusal': 'Muse refused', 'protocol-lost': 'Muse lost the protocol', 'looping': 'Muse is repeating itself', 'empty': 'Muse sent nothing', 'transient': 'Muse connection failed'}
-_GIVE_UP = {'ok': '', 'refusal': 'Muse keeps refusing this conversation', 'protocol-lost': 'Muse kept dropping the tool protocol', 'looping': 'Muse kept repeating itself', 'empty': 'Muse kept sending empty replies', 'transient': 'Muse is not reachable'}
+_LEAD = {'ok': '', 'refusal': 'Model refused', 'protocol-lost': 'Model lost the protocol', 'looping': 'Model is repeating itself', 'empty': 'Model sent nothing', 'transient': 'Model connection failed'}
+_GIVE_UP = {'ok': '', 'refusal': 'Model keeps refusing this conversation', 'protocol-lost': 'Model kept dropping the tool protocol', 'looping': 'Model kept repeating itself', 'empty': 'Model kept sending empty replies', 'transient': 'Model is not reachable'}
 class RecoveryError(Exception):
     def __init__(self, message, plan, failure, tried):
         super().__init__(message)
@@ -110,8 +110,8 @@ def nudge_message(kind, tools, repeated=None):
     return 'I can run tools on my laptop for you, so there is no need to say you cannot. When you need something done, ' + way + ' Please continue the task.'
 def _give_up_message(failure, tried, cap):
     kind = _get(failure, 'kind', default='protocol-lost'); reason = _get(failure, 'reason', default='')
-    steps = 'Tried: ' + '; '.join(str(i + 1) + ') ' + str(step) for i, step in enumerate(tried)) + '.' if tried else 'Tried: nothing (recovery is off, PI_MUSE_PROXY_MAX_RECOVERIES=0).'
-    return 'muse-proxy: ' + _GIVE_UP.get(kind, 'Muse kept failing') + ' (' + str(reason) + '). ' + steps + ' Recovery stops after ' + str(cap) + ' per turn (PI_MUSE_PROXY_MAX_RECOVERIES); send ' + _DQ + 'continue' + _DQ + ' to try again.'
+    steps = 'Tried: ' + '; '.join(str(i + 1) + ') ' + str(step) for i, step in enumerate(tried)) + '.' if tried else 'Tried: nothing (recovery is off, MODEL_PROXY_MAX_RECOVERIES=0).'
+    return 'model-proxy: ' + _GIVE_UP.get(kind, 'Model kept failing') + ' (' + str(reason) + '). ' + steps + ' Recovery stops after ' + str(cap) + ' per turn (MODEL_PROXY_MAX_RECOVERIES); send ' + _DQ + 'continue' + _DQ + ' to try again.'
 def run_ladder(options):
     if isinstance(options, dict):
         options = LadderOptions(plan=_get(options, 'plan'), tool_defs=_get(options, 'tool_defs', 'toolDefs', default=[]), transcript=_get(options, 'transcript', default=[]), ask=_get(options, 'ask'), rearm=_get(options, 'rearm'), note=_get(options, 'note'), sleep=_get(options, 'sleep'), is_aborted=_get(options, 'is_aborted', 'isAborted'), max_recoveries=_get(options, 'max_recoveries', 'maxRecoveries'), max_format_retries=_get(options, 'max_format_retries', 'maxFormatRetries'))
@@ -128,7 +128,7 @@ def run_ladder(options):
         nonlocal plan, content, recoveries, rearms, format_retries
         recoveries += 1
         if backoff and rearms > 0:
-            note_fn('waiting ' + str(REARM_BACKOFF_MS // 1000) + 's before opening another Muse chat ...'); sleep_fn(REARM_BACKOFF_MS)
+            note_fn('waiting ' + str(REARM_BACKOFF_MS // 1000) + 's before opening another Model chat ...'); sleep_fn(REARM_BACKOFF_MS)
         rearms += 1
         kind = _get(failure, 'kind', default=''); reason = _get(failure, 'reason', default=''); lead = _LEAD.get(kind, ''); suffix = ' (' + str(reason) + ')' if reason else ''
         note_fn(lead + suffix + ', re-arming chat ' + str(recoveries) + '/' + str(cap) + ' ...'); tried.append('re-armed a new chat (' + lead + ')'); plan = rearm_fn(plan); content = _get(plan, 'content', default=''); format_retries = 0

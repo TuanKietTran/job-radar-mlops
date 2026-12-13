@@ -16,13 +16,13 @@ x-radar: &radar
     - .env.vault   # RADAR_VAULT_KEY (credential store key); created once by deploy.sh, never overwritten
   environment: &env
     RADAR_DB: /data/radar.db
-    MUSE_PROXY_CONFIG: /run/secrets/muse-proxy.json
-    LLM_PROVIDER: muse
+    MODEL_PROXY_CONFIG: /run/secrets/model-proxy.json
+    LLM_PROVIDER: model
     RADAR_FIXTURE_MODE: 'false'
     RADAR_ALLOW_REAL_SUBMISSIONS: 'true'
   volumes:
     - radar_data:/data
-    - ./muse/muse-proxy.json:/run/secrets/muse-proxy.json:ro
+    - ./model/model-proxy.json:/run/secrets/model-proxy.json:ro
 services:
   api:
     <<: *radar

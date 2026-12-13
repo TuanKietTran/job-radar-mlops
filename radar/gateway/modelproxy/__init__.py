@@ -1,6 +1,6 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Python port of the muse-proxy client (see index.ts in the TS source).
+Python port of the model-proxy client (see index.ts in the TS source).
 
 The proxy is OpenAI-compatible at /v1/chat/completions but rejects
 client tool definitions and response_format, keeps history server-side
@@ -13,8 +13,8 @@ placeholder or unwritten.
 '''
 
 __all__ = [
-    'MuseConfig',
-    'MuseConfigError',
+    'ModelConfig',
+    'ModelConfigError',
     'load_config',
     'error_message_from_body',
     'DEFAULT_MAX_CHARS',
@@ -34,9 +34,9 @@ __all__ = [
     'parse_runs',
     'FORMAT_REMINDER',
     'correction_message',
-    'MuseProxyClient',
-    'MuseBlock',
-    'MuseMessage',
+    'ModelProxyClient',
+    'ModelBlock',
+    'ModelMessage',
     'PlanLimits',
     'DEFAULT_LIMITS',
     'NO_TOOLS_NOTE',
@@ -85,8 +85,8 @@ __all__ = [
 ]
 
 _EXPORTS = {
-    'MuseConfig': '.config',
-    'MuseConfigError': '.config',
+    'ModelConfig': '.config',
+    'ModelConfigError': '.config',
     'load_config': '.config',
     'error_message_from_body': '.config',
     'DEFAULT_MAX_CHARS': '.config',
@@ -106,9 +106,9 @@ _EXPORTS = {
     'parse_runs': '.protocol',
     'FORMAT_REMINDER': '.protocol',
     'correction_message': '.protocol',
-    'MuseProxyClient': '.client',
-    'MuseBlock': '.session',
-    'MuseMessage': '.session',
+    'ModelProxyClient': '.client',
+    'ModelBlock': '.session',
+    'ModelMessage': '.session',
     'PlanLimits': '.session',
     'DEFAULT_LIMITS': '.session',
     'NO_TOOLS_NOTE': '.session',

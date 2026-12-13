@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 Seeded offline HTTP smoke tests: static pages plus their read APIs.
 No network, no browser, no real submissions.
 '''

@@ -1,13 +1,13 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-SSE handling for muse-proxy and detection of Muse canned refusal.
+SSE handling for model-proxy and detection of Model canned refusal.
 
-With stream true the proxy tags every chunk with muse_proxy.kind:
-progress (status text), reply (one completed Muse message) or cancel.
+With stream true the proxy tags every chunk with model_proxy.kind:
+progress (status text), reply (one completed Model message) or cancel.
 Reading replies separately keeps a canned refusal from hiding a real reply.
 
 Port notes: TS names are snake_cased (is_refusal, is_transient). sleep is
-synchronous, matching the sync httpx gateway in radar/gateway/muse.py;
+synchronous, matching the sync httpx gateway in radar/gateway/model.py;
 cancellation takes a threading.Event instead of an AbortSignal.
 '''
 
@@ -21,13 +21,13 @@ import time
 from dataclasses import dataclass
 from typing import Literal
 
-__all__ = ['MuseChunk', 'SseParser', 'is_refusal', 'sleep', 'is_transient']
+__all__ = ['ModelChunk', 'SseParser', 'is_refusal', 'sleep', 'is_transient']
 
 ChunkKind = Literal['progress', 'reply', 'cancel', 'other']
 
 
 @dataclass
-class MuseChunk:
+class ModelChunk:
     kind: ChunkKind
     text: str = ''
     error: str | None = None
@@ -40,13 +40,13 @@ class SseParser:
         self._buffer = ''
         self._decoder = codecs.getincrementaldecoder('utf-8')('replace')
 
-    def push(self, chunk: str | bytes) -> list[MuseChunk]:
+    def push(self, chunk: str | bytes) -> list[ModelChunk]:
         if isinstance(chunk, bytes):
             text = self._decoder.decode(chunk)
         else:
             text = chunk
         self._buffer += text
-        out: list[MuseChunk] = []
+        out: list[ModelChunk] = []
         newline = chr(10)
         while True:
             index = self._buffer.find(newline)
@@ -75,9 +75,9 @@ class SseParser:
                         message = error
                 else:
                     message = error
-                out.append(MuseChunk(kind='other', error=str(message)))
+                out.append(ModelChunk(kind='other', error=str(message)))
                 continue
-            proxy = payload.get('muse_proxy')
+            proxy = payload.get('model_proxy')
             kind = proxy.get('kind') if isinstance(proxy, dict) else None
             choices = payload.get('choices') or []
             content = ''
@@ -86,9 +86,9 @@ class SseParser:
                 if isinstance(delta, dict):
                     content = delta.get('content') or ''
             if kind in ('progress', 'reply', 'cancel'):
-                out.append(MuseChunk(kind=kind, text=content))
+                out.append(ModelChunk(kind=kind, text=content))
             elif content:
-                out.append(MuseChunk(kind='other', text=content))
+                out.append(ModelChunk(kind='other', text=content))
         return out
 
 
@@ -104,7 +104,7 @@ _CANNOT = re.compile(
 
 
 def is_refusal(text: str) -> bool:
-    '''Muse canned refusal in any language: short, apologetic, unable.'''
+    '''Model canned refusal in any language: short, apologetic, unable.'''
     flat = text.strip()
     return (
         0 < len(flat) <= 250
@@ -126,7 +126,7 @@ def sleep(ms: float, cancelled: threading.Event | None = None) -> None:
 
 
 _TRANSIENT = re.compile(
-    'disconnected|connection|muse_connection|fetch failed|ECONNRESET|socket|'
+    'disconnected|connection|model_connection|fetch failed|ECONNRESET|socket|'
     '(?:^|[^0-9])50[234](?:[^0-9]|$)|timed? ?out|temporar',
     re.IGNORECASE,
 )

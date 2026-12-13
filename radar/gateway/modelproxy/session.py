@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
 Facade for session.ts: re-exports the public names of the session
 submodules (.session_text, .session_tracker, .session_rearm) so callers
@@ -10,8 +10,8 @@ written by a concurrent helper.
 import importlib
 
 __all__ = [
-    'MuseBlock',
-    'MuseMessage',
+    'ModelBlock',
+    'ModelMessage',
     'PlanLimits',
     'DEFAULT_LIMITS',
     'NO_TOOLS_NOTE',
@@ -40,8 +40,8 @@ __all__ = [
 ]
 
 _EXPORTS = {
-    'MuseBlock': '.session_text',
-    'MuseMessage': '.session_text',
+    'ModelBlock': '.session_text',
+    'ModelMessage': '.session_text',
     'PlanLimits': '.session_text',
     'DEFAULT_LIMITS': '.session_text',
     'NO_TOOLS_NOTE': '.session_text',

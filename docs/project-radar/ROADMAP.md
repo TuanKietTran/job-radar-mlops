@@ -4,7 +4,7 @@ Phases 0 to 10. Status is as of 2026-12-09, current milestone. Standalone Radar.
 
 Update 2026-12-10: native window runs offline; overview and matches work is in progress; server-side ABI and release verification remain incomplete; tests paused.
 
-Current milestone 2026-12-09, live local demo verified: http://127.0.0.1:8814, PID 3214111, HTTP 200, workspace 2, own SQLite /home/shin/.local/share/project-radar/local-demo-20261209-0825.db, 4 recorded fixture opportunities, 3 mock drafts, 7 product agents. Mock gateway, auth off, fixture mode on, real submissions off, loopback only; not live Muse and not a production release. Demo workflow was initially threshold-blocked; integration is fixing demo only. Native timer prh1-radar-hourly-20261209 (1 hour), H1 wake not chat. CSS graphite palette + 248px sidebar saved 08:27; geometry, fonts and Overview not complete. Runtime bound-gateway facade saved 08:33; scheduler root radar/scheduler.py + CLI 08:26, fencing fixes pending; workflows future API pending. Final 5 tests not run; the 17/22/8 pytest runs reported on worker screens are unauthorized, outside the final 5, and never release verification. Design source: only the local tree design/penpot/radar/ (R00-R15 SVG+PNG, renderkit.py, radarkit.py). Bourbon Penpot is not available and is not a dependency; do not open, fetch, or cite it.
+Current milestone 2026-12-09, live local demo verified: http://127.0.0.1:8814, PID 3214111, HTTP 200, workspace 2, own SQLite /home/shin/.local/share/project-radar/local-demo-20261209-0825.db, 4 recorded fixture opportunities, 3 mock drafts, 7 product agents. Mock gateway, auth off, fixture mode on, real submissions off, loopback only; not live Model and not a production release. Demo workflow was initially threshold-blocked; integration is fixing demo only. Native timer prh1-radar-hourly-20261209 (1 hour), H1 wake not chat. CSS graphite palette + 248px sidebar saved 08:27; geometry, fonts and Overview not complete. Runtime bound-gateway facade saved 08:33; scheduler root radar/scheduler.py + CLI 08:26, fencing fixes pending; workflows future API pending. Final 5 tests not run; the 17/22/8 pytest runs reported on worker screens are unauthorized, outside the final 5, and never release verification. Design source: only the local tree design/penpot/radar/ (R00-R15 SVG+PNG, renderkit.py, radarkit.py). Bourbon Penpot is not available and is not a dependency; do not open, fetch, or cite it.
 
 Statuses are partly done unless stated otherwise; the lead updates status after verification.
 
@@ -40,8 +40,8 @@ Owner override, 2026-12-08 evening: STOP TESTING. No more pytest, component suit
 
 ## Phase 4 - Gateway and proposals - partly done
 
-- Missing: a real Muse proxy run verified in this milestone; only the mock provider is verified offline in earlier records.
-- Gateway with muse and mock providers, completion and streaming, traces, migration 0006_model_traces. Museproxy client, session, stream, recovery and recovery_classify under radar/gateway/museproxy/.
+- Missing: a real Model proxy run verified in this milestone; only the mock provider is verified offline in earlier records.
+- Gateway with model and mock providers, completion and streaming, traces, migration 0006_model_traces. ModelProxy client, session, stream, recovery and recovery_classify under radar/gateway/modelproxy/.
 - Proposal drafting from matched opportunities plus verified facts only, migration 0007_proposals. Proposal pricing schema alignment with nullable pricing, explicit agent gateway through draft and research, and atomic profile import with generic GitHub identity are in progress by another worker in this milestone.
 - Preserved gateway source application (radar/gateway and gateway accounting from the preserved after-stop tree) is in progress by another worker; the gateway must route every inference with no fallback by default.
 - Exit: a proposal drafts offline via the mock provider with no invented facts.

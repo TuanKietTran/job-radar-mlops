@@ -1,6 +1,6 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Synchronous Radar adapter for the Muse session and recovery machinery.
+Synchronous Radar adapter for the Model session and recovery machinery.
 '''
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import httpx
 
 from radar.gateway.base import GatewayError
 from .attachments import inline_attachments
-from .client_http import MuseHttpError, _is_cancelled, request_stream
-from .config import MuseConfig, load_config
+from .client_http import ModelHttpError, _is_cancelled, request_stream
+from .config import ModelConfig, load_config
 from .protocol import ToolDef
 from .recovery import LadderOptions, RecoveryError, run_ladder
 from .session_text import DEFAULT_LIMITS, text_of
@@ -25,8 +25,8 @@ from .session_tracker import SessionTracker
 from .stream import sleep as sleep_ms
 
 
-class MuseProxyClient:
-    def __init__(self, config: MuseConfig | None = None, *, http: Any = None,
+class ModelProxyClient:
+    def __init__(self, config: ModelConfig | None = None, *, http: Any = None,
                  tracker: Any = None, sleep: Any = None):
         self.config = config if config is not None else load_config()
         timeout = getattr(self.config, 'timeout_seconds', None) or getattr(self.config, 'timeout', None) or 120
@@ -35,40 +35,40 @@ class MuseProxyClient:
         self._sleep = sleep if sleep is not None else sleep_ms
         self._last_request_at: float | None = None
 
-    def ask(self, session_id: str, content: str, cancel: Any = None, *, model: str = 'muse', timeout: float | None = None) -> list[str]:
+    def ask(self, session_id: str, content: str, cancel: Any = None, *, model: str = 'model', timeout: float | None = None) -> list[str]:
         if _is_cancelled(cancel):
-            raise GatewayError('muse-proxy: aborted')
+            raise GatewayError('model-proxy: aborted')
         if self._last_request_at is not None:
             wait = self.config.min_gap_ms - (time.monotonic() - self._last_request_at) * 1000
             if wait > 0:
                 self._sleep(wait)
         if _is_cancelled(cancel):
-            raise GatewayError('muse-proxy: aborted')
+            raise GatewayError('model-proxy: aborted')
         self._last_request_at = time.monotonic()
-        attempts = int(os.environ.get('MUSE_RETRY_ATTEMPTS', '3'))
+        attempts = int(os.environ.get('MODEL_RETRY_ATTEMPTS', '3'))
         if attempts < 1:
-            raise GatewayError('MUSE_RETRY_ATTEMPTS must be positive')
+            raise GatewayError('MODEL_RETRY_ATTEMPTS must be positive')
         for attempt in range(attempts):
             replies = []
             try:
                 for chunk in request_stream(self.http, self.config, model=model, timeout=timeout,
                                             session_id=session_id, message=content, cancel=cancel):
                     if chunk.get('error'):
-                        raise GatewayError('muse-proxy: ' + str(chunk['error']))
+                        raise GatewayError('model-proxy: ' + str(chunk['error']))
                     if chunk.get('kind') in ('reply', 'other'):
                         text = (chunk.get('text') or '').strip()
                         if text:
                             replies.append(text)
                 if _is_cancelled(cancel):
-                    raise GatewayError('muse-proxy: aborted')
+                    raise GatewayError('model-proxy: aborted')
                 return replies
-            except (MuseHttpError, httpx.TransportError) as exc:
+            except (ModelHttpError, httpx.TransportError) as exc:
                 status = getattr(exc, 'status', None)
                 if status is not None and status not in {429, 500, 502, 503, 504}:
                     raise GatewayError(str(exc)) from exc
                 if attempt + 1 >= attempts:
                     raise GatewayError(str(exc)) from exc
-                delay = float(os.environ.get('MUSE_RETRY_BASE_SECONDS', '0.5')) * (2 ** attempt)
+                delay = float(os.environ.get('MODEL_RETRY_BASE_SECONDS', '0.5')) * (2 ** attempt)
                 retry_after = getattr(exc, 'retry_after', None)
                 if retry_after:
                     try:
@@ -80,14 +80,14 @@ class MuseProxyClient:
                             pass
                 # Do not hold a caller beyond its declared request timeout.
                 if timeout is not None and delay >= timeout:
-                    raise GatewayError('muse retry exceeds configured timeout') from exc
+                    raise GatewayError('model retry exceeds configured timeout') from exc
                 self._sleep(max(0.0, delay) * 1000)
                 if _is_cancelled(cancel):
-                    raise GatewayError('muse-proxy: aborted')
-        raise GatewayError('muse retry budget exhausted')
+                    raise GatewayError('model-proxy: aborted')
+        raise GatewayError('model retry budget exhausted')
 
     def chat(self, messages: list[dict], tools: list | None = None,
-             conversation_id: str | None = None, cancel: Any = None, *, model: str = 'muse', timeout: float | None = None) -> dict:
+             conversation_id: str | None = None, cancel: Any = None, *, model: str = 'model', timeout: float | None = None) -> dict:
         tool_defs = []
         for tool in tools or []:
             if isinstance(tool, ToolDef):
@@ -127,7 +127,7 @@ class MuseProxyClient:
             self.tracker.discard(live_plan)
             raise
         self.tracker.commit(result.plan)
-        calls = [{'id': 'muse_' + str(uuid.uuid4()), 'name': call.name,
+        calls = [{'id': 'model_' + str(uuid.uuid4()), 'name': call.name,
                   'arguments': call.arguments} for call in result.parsed.calls]
         return {'text': result.parsed.text if calls else result.text,
                 'tool_calls': calls, 'session_id': result.plan.session_id,

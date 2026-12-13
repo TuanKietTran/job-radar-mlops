@@ -1,8 +1,8 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Pure helpers for the muse-proxy provider: Muse keeps the conversation
+Pure helpers for the model-proxy provider: Model keeps the conversation
 server-side per session_id and the proxy forwards only the last user
-message, so each turn sends just the messages Muse has not seen yet.
+message, so each turn sends just the messages Model has not seen yet.
 Faithful port of session.ts lines 1-142.
 '''
 from __future__ import annotations
@@ -18,8 +18,8 @@ from typing import Any
 from .protocol import ToolDef, render_tools
 
 __all__ = [
-    'MuseBlock',
-    'MuseMessage',
+    'ModelBlock',
+    'ModelMessage',
     'PlanLimits',
     'DEFAULT_LIMITS',
     'NO_TOOLS_NOTE',
@@ -49,7 +49,7 @@ def _get(obj: Any, *names: str, default: Any = None) -> Any:
     return default
 
 @dataclass
-class MuseBlock:
+class ModelBlock:
     # One content block; id pairs a toolCall with its result.
     type: str
     text: str | None = None
@@ -58,7 +58,7 @@ class MuseBlock:
     id: str | None = None
 
 @dataclass
-class MuseMessage:
+class ModelMessage:
     role: str
     content: Any
     tool_name: str | None = None
@@ -67,7 +67,7 @@ class MuseMessage:
 
 @dataclass
 class PlanLimits:
-    # Start a fresh Muse chat after this many requests or characters sent.
+    # Start a fresh Model chat after this many requests or characters sent.
     max_chars: int
     system_chars: int = 3600
     rotate_turns: int | None = None
@@ -120,7 +120,7 @@ def _unescape(text: str) -> str:
     return text.replace('&quot;', chr(34)).replace('&apos;', chr(39)).replace('&#39;', chr(39)).replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
 
 def compact_system_prompt(text: str) -> str:
-    # Shrink pi's system prompt so it fits the small system budget: every
+    # Shrink harness's system prompt so it fits the small system budget: every
     # skill stays visible as one line (name, short description, path).
     def _skills(match: re.Match) -> str:
         lines: list[str] = []
@@ -137,7 +137,7 @@ def compact_system_prompt(text: str) -> str:
         main = _MAIN_DOC_RE.search(match.group(1))
         if main is None:
             return match.group(0)
-        return '<docs>Pi harness docs, only if asked about pi itself: ' + main.group(1).strip() + '</docs>'
+        return '<docs>Harness docs, only if asked about the harness itself: ' + main.group(1).strip() + '</docs>'
     return _DOCS_RE.sub(_docs, out)
 
 def clip(text: str, max_chars: int) -> str:
@@ -154,7 +154,7 @@ def clip(text: str, max_chars: int) -> str:
     return text[:head] + marker + text[len(text) - (keep - head):]
 
 def format_message(message: Any, include_assistant: bool) -> str | None:
-    # One line-block per message Muse should see; assistant turns are Muse's own.
+    # One line-block per message Model should see; assistant turns are Model's own.
     role = _get(message, 'role')
     content = _get(message, 'content')
     if role == 'assistant':
@@ -187,7 +187,7 @@ def conversation_key(messages: list[Any], salt: str = '') -> str:
 
 def new_session_id() -> str:
     # The proxy accepts 1-64 ASCII letters, digits or hyphens.
-    return 'pi-' + secrets.token_hex(6)
+    return 'sess-' + secrets.token_hex(6)
 
 toolPreamble = tool_preamble
 textOf = text_of

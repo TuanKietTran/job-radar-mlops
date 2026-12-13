@@ -25,7 +25,7 @@ def _line_is_secret(line):
     if 'api_key' in s and '=' in s:
         if re.search(r"=\s*[\"'][^\"']{8,}[\"']", s):
             return True
-    if 'MUSE_API_KEY' in s and '=' in s and '"' in s:
+    if 'MODEL_API_KEY' in s and '=' in s and '"' in s:
         return True
     return False
 
@@ -56,7 +56,7 @@ def test_gateway_config_never_returns_api_key(db_path, monkeypatch):
         pytest.skip('radar/api/app.py not present yet')
     monkeypatch.setenv('RADAR_DB', str(db_path))
     monkeypatch.setenv('LLM_PROVIDER', 'mock')
-    monkeypatch.setenv('MUSE_API_KEY', SENTINEL)
+    monkeypatch.setenv('MODEL_API_KEY', SENTINEL)
     from fastapi.testclient import TestClient
     client = TestClient(create_app())
     candidates = ['/api/gateway/config', '/api/gateway/settings', '/api/gateway/status', '/api/settings', '/api/config']

@@ -1,6 +1,6 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Pure classification for a Muse that stops following the work: name the
+Pure classification for a Model that stops following the work: name the
 failure, or ok. Faithful port of recovery.ts lines 1-296 (classifier,
 phrases and transcript helpers only; the nudge and ladder live in
 recovery.py).
@@ -165,7 +165,7 @@ def _classify_input_from_dict(data: dict) -> ClassifyInput:
 
 
 def claims_no_ability(text: str) -> bool:
-    '''Muse says it cannot run commands or reach the machine.'''
+    '''Model says it cannot run commands or reach the machine.'''
     if _NO_TOOLS.search(text):
         return True
     for match in _STEM.finditer(text):
@@ -231,7 +231,7 @@ def _announces_next_step(text: str) -> bool:
 
 
 def classify(inp: ClassifyInput | dict) -> Classification:
-    '''Name what is wrong with Muse's answer, or ok. Conservative on purpose.'''
+    '''Name what is wrong with Model's answer, or ok. Conservative on purpose.'''
     if isinstance(inp, dict):
         inp = _classify_input_from_dict(inp)
     if inp.error is not None and is_transient(inp.error):
@@ -240,7 +240,7 @@ def classify(inp: ClassifyInput | dict) -> Classification:
     has_tools = len(inp.tool_defs) > 0
     if len(inp.parsed_calls) == 0:
         if len(replies) == 0:
-            return Classification(kind='empty', reason='Muse sent an empty reply')
+            return Classification(kind='empty', reason='Model sent an empty reply')
         claim = None
         if has_tools:
             for reply in replies:
@@ -278,7 +278,7 @@ def classify(inp: ClassifyInput | dict) -> Classification:
 
 
 def history_from_transcript(messages: list[Any]) -> list[Attempt]:
-    '''Muse's answers since the last user message, oldest first.'''
+    '''Model's answers since the last user message, oldest first.'''
     start = 0
     for i in range(len(messages) - 1, -1, -1):
         if _get(messages[i], 'role') == 'user':

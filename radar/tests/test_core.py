@@ -1,4 +1,4 @@
-"""Tests for muse-core: db, audit, notify, config."""
+"""Tests for model-core: db, audit, notify, config."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -85,18 +85,18 @@ def test_notify_and_mark_read(conn):
 
 def test_settings_defaults(monkeypatch):
     for key in ("RADAR_DB", "RADAR_WORKERS", "LLM_PROVIDER", "LLM_ALLOW_FALLBACK",
-                "MUSE_BASE_URL", "MUSE_API_KEY", "MUSE_MODEL", "MUSE_TIMEOUT_SECONDS",
+                "MODEL_BASE_URL", "MODEL_API_KEY", "MODEL_NAME", "MODEL_TIMEOUT_SECONDS",
                 "RADAR_ALLOW_REAL_SUBMISSIONS", "RADAR_FIXTURE_MODE"):
         monkeypatch.delenv(key, raising=False)
     s = load_settings()
-    assert s.llm_provider == "muse"
-    assert s.muse_model == "muse"
-    assert s.muse_timeout_seconds == 120
+    assert s.llm_provider == "model"
+    assert s.model_name == "model"
+    assert s.model_timeout_seconds == 120
     assert s.llm_allow_fallback is False
     assert s.radar_allow_real_submissions is False
     assert s.radar_fixture_mode is True
-    assert s.muse_base_url is None
-    assert s.muse_api_key is None
+    assert s.model_base_url is None
+    assert s.model_api_key is None
     assert s.radar_workers >= 1
 
 
@@ -105,10 +105,10 @@ def test_settings_env_parsing(monkeypatch, tmp_path):
     monkeypatch.setenv("RADAR_WORKERS", "4")
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     monkeypatch.setenv("LLM_ALLOW_FALLBACK", "true")
-    monkeypatch.setenv("MUSE_BASE_URL", "https://muse.test")
-    monkeypatch.setenv("MUSE_API_KEY", "secret")
-    monkeypatch.setenv("MUSE_MODEL", "muse-x")
-    monkeypatch.setenv("MUSE_TIMEOUT_SECONDS", "30")
+    monkeypatch.setenv("MODEL_BASE_URL", "https://model.test")
+    monkeypatch.setenv("MODEL_API_KEY", "secret")
+    monkeypatch.setenv("MODEL_NAME", "model-x")
+    monkeypatch.setenv("MODEL_TIMEOUT_SECONDS", "30")
     monkeypatch.setenv("RADAR_ALLOW_REAL_SUBMISSIONS", "1")
     monkeypatch.setenv("RADAR_FIXTURE_MODE", "false")
     s = load_settings()
@@ -116,10 +116,10 @@ def test_settings_env_parsing(monkeypatch, tmp_path):
     assert s.radar_workers == 4
     assert s.llm_provider == "mock"
     assert s.llm_allow_fallback is True
-    assert s.muse_base_url == "https://muse.test"
-    assert s.muse_api_key == "secret"
-    assert s.muse_model == "muse-x"
-    assert s.muse_timeout_seconds == 30
+    assert s.model_base_url == "https://model.test"
+    assert s.model_api_key == "secret"
+    assert s.model_name == "model-x"
+    assert s.model_timeout_seconds == 30
     assert s.radar_allow_real_submissions is True
     assert s.radar_fixture_mode is False
 
@@ -129,10 +129,10 @@ def test_settings_uppercase_aliases(monkeypatch, tmp_path):
     monkeypatch.setenv("RADAR_WORKERS", "4")
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     monkeypatch.setenv("LLM_ALLOW_FALLBACK", "true")
-    monkeypatch.setenv("MUSE_BASE_URL", "https://muse.test")
-    monkeypatch.setenv("MUSE_API_KEY", "secret")
-    monkeypatch.setenv("MUSE_MODEL", "muse-x")
-    monkeypatch.setenv("MUSE_TIMEOUT_SECONDS", "30")
+    monkeypatch.setenv("MODEL_BASE_URL", "https://model.test")
+    monkeypatch.setenv("MODEL_API_KEY", "secret")
+    monkeypatch.setenv("MODEL_NAME", "model-x")
+    monkeypatch.setenv("MODEL_TIMEOUT_SECONDS", "30")
     monkeypatch.setenv("RADAR_ALLOW_REAL_SUBMISSIONS", "1")
     monkeypatch.setenv("RADAR_FIXTURE_MODE", "false")
     s = load_settings()
@@ -140,10 +140,10 @@ def test_settings_uppercase_aliases(monkeypatch, tmp_path):
     assert s.RADAR_WORKERS == s.radar_workers
     assert s.LLM_PROVIDER == s.llm_provider
     assert s.LLM_ALLOW_FALLBACK == s.llm_allow_fallback
-    assert s.MUSE_BASE_URL == s.muse_base_url
-    assert s.MUSE_API_KEY == s.muse_api_key
-    assert s.MUSE_MODEL == s.muse_model
-    assert s.MUSE_TIMEOUT_SECONDS == s.muse_timeout_seconds
+    assert s.MODEL_BASE_URL == s.model_base_url
+    assert s.MODEL_API_KEY == s.model_api_key
+    assert s.MODEL_NAME == s.model_name
+    assert s.MODEL_TIMEOUT_SECONDS == s.model_timeout_seconds
     assert s.RADAR_ALLOW_REAL_SUBMISSIONS == s.radar_allow_real_submissions
     assert s.RADAR_FIXTURE_MODE == s.radar_fixture_mode
 

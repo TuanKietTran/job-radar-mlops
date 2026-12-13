@@ -1,11 +1,11 @@
 from radarkit import *
 
 ROUTES = [
-    ['Match', 'muse'],
-    ['Score', 'muse'],
-    ['Draft proposal', 'muse'],
-    ['Review', 'muse'],
-    ['Recover chat', 'muse'],
+    ['Match', 'model'],
+    ['Score', 'model'],
+    ['Draft proposal', 'model'],
+    ['Review', 'model'],
+    ['Recover chat', 'model'],
 ]
 
 CALLS = [
@@ -42,11 +42,11 @@ REPLY_LINES = [
 
 
 def frame_a():
-    c = shell('Model gateway', 'Model gateway', subtitle='Muse provider, routes and recent calls')
+    c = shell('Model gateway', 'Model gateway', subtitle='Model provider, routes and recent calls')
     panel(c, X0, Y0, 548, 248, title='Provider')
     icon(c, 'gateway', X0 + 16, Y0 + 56, size=16)
-    c.text(X0 + 40, Y0 + 56, 'Muse', size=20, weight=600, fill=c.c['text'])
-    c.text(X0 + 40, Y0 + 84, 'Model muse', size=13, fill=c.c['secondary'])
+    c.text(X0 + 40, Y0 + 56, 'Model', size=20, weight=600, fill=c.c['text'])
+    c.text(X0 + 40, Y0 + 84, 'Model model', size=13, fill=c.c['secondary'])
     status(c, X0 + 16, Y0 + 116, 'running')
     c.text(X0 + 16, Y0 + 152, 'Base URL', size=12, fill=c.c['muted'])
     c.text(X0 + 136, Y0 + 152, 'https://api.example.com/v1', size=12, mono=True, fill=c.c['text'])
@@ -58,7 +58,7 @@ def frame_a():
     c.text(X0 + 136, Y0 + 236, '3', size=12, mono=True, fill=c.c['text'])
     panel(c, X0 + 580, Y0, 548, 248, title='Routes')
     table(c, X0 + 596, Y0 + 56, [('Role', 260, 'start'), ('Model', 200, 'start')], ROUTES, row_h=28)
-    note(c, X0 + 596, Y0 + 208, 'All roles use model muse')
+    note(c, X0 + 596, Y0 + 208, 'All roles use model model')
     panel(c, X0, Y0 + 280, 1128, 460, title='Trace waterfall - last 14 calls')
     bar_x = 520
     bar_w = 560
@@ -97,7 +97,7 @@ def frame_b():
     panel(c, X0, Y0, 548, 740, title='Test prompt')
     px = X0 + 16
     select(c, px, Y0 + 64, 516, 'Role', 'Score')
-    input(c, px, Y0 + 136, 516, 'Model', 'muse')
+    input(c, px, Y0 + 136, 516, 'Model', 'model')
     c.text(px, Y0 + 224, 'Prompt', size=12, fill=c.c['muted'])
     c.rect(px, Y0 + 248, 516, 180, fill=c.c['raised'], r=12, stroke=c.c['border'])
     for i, line_text in enumerate(PROMPT_LINES):
@@ -115,7 +115,7 @@ def frame_b():
     stat(c, rx, Y0 + 320, 240, 'Tokens in', '1,240')
     stat(c, rx + 260, Y0 + 320, 240, 'Tokens out', '312')
     c.text(rx, Y0 + 424, 'Latency 2.4 s', size=12, mono=True, fill=c.c['secondary'])
-    c.text(rx, Y0 + 452, 'Model muse', size=12, mono=True, fill=c.c['secondary'])
+    c.text(rx, Y0 + 452, 'Model model', size=12, mono=True, fill=c.c['secondary'])
     c.text(rx, Y0 + 480, 'Call 14:20:04', size=12, mono=True, fill=c.c['secondary'])
     note(c, rx, Y0 + 536, 'Reply is a test, not sent to a client')
     return c
