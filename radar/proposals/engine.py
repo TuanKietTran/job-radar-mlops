@@ -8,6 +8,7 @@ from radar.gateway.base import extract_json, get_gateway
 from radar.matching import store as matching_store
 from radar.opportunities import store as opp_store
 from radar.profile import store as profile_store
+from radar.proposals import application
 from radar.proposals import store as proposal_store
 from radar.proposals.research import research
 
@@ -53,7 +54,7 @@ pricing is an object with amount, currency and basis, or null.
 claims is a list of objects with text and fact_id.'''
 
 
-_JOB_SOURCES = {'itviec', 'vietnamworks', 'remoteok', 'hn_freelance'}
+_JOB_SOURCES = {'itviec', 'vietnamworks', 'topdev', 'jobsgo', 'remoteok', 'hn_freelance'}
 
 _JOB_INSTRUCTION = (
     'This is a job application. Write a concise cover letter (<= 220 words) in the sections, '
@@ -235,10 +236,12 @@ def _sections_from(data: dict) -> tuple[dict, Any]:
     return sections, pricing
 
 
-def _complete(messages: list, gateway: Any, conn: Any, agent_id: str | None = None, task_id: str | None = None) -> tuple[dict, str | None]:
+def _complete(messages: list, gateway: Any, conn: Any, agent_id: str | None = None, task_id: str | None = None,
+              prompt_id: str = PROMPT_ID, prompt_version: str = PROMPT_VERSION, schema: dict | None = None) -> tuple[dict, str | None]:
     '''Run one model call; fall back from data to parsed text to raw intro.'''
     completion = gateway.complete(
-        messages, conn=conn, agent_id=agent_id, task_id=task_id, prompt_id=PROMPT_ID, prompt_version=PROMPT_VERSION, json_schema=SCHEMA
+        messages, conn=conn, agent_id=agent_id, task_id=task_id, prompt_id=prompt_id, prompt_version=prompt_version,
+        json_schema=schema if schema is not None else SCHEMA,
     )
     data = completion.data
     if not isinstance(data, dict):
@@ -326,6 +329,45 @@ def _revise_user_text(opp: dict, current: dict, instructions: str, facts: list[d
     return (nl + nl).join(parts)
 
 
+def _applicant_name(conn: Any, variant: dict | None) -> str | None:
+    if variant and variant.get('full_name'):
+        return str(variant['full_name'])
+    try:
+        profile = profile_store.get_profile(conn) or {}
+    except Exception:
+        profile = {}
+    name = profile.get('name') or profile.get('full_name')
+    return str(name) if name else None
+
+
+def _application_version(conn, opp: dict, facts: list[dict], variant: dict | None, gw, *, proposal_id: str | None,
+                         research_text: str, match_text: str, current_body: str | None = None, instructions: str | None = None,
+                         created_by: str = 'agent', agent_id: str | None = None, task_id: str | None = None) -> tuple[dict, dict, str | None]:
+    '''Draft or revise a job application; returns (proposal, version, trace_id).'''
+    messages = [
+        {'role': 'system', 'content': application.SYSTEM_PROMPT},
+        {'role': 'user', 'content': application.user_text(
+            opp, _describe_opportunity(opp), research_text, match_text, _fact_lines(facts),
+            variant=variant, current_body=current_body, instructions=instructions)},
+    ]
+    data, trace_id = _complete(messages, gw, conn, agent_id=agent_id, task_id=task_id,
+                               prompt_id=application.PROMPT_ID, prompt_version=application.PROMPT_VERSION, schema=application.SCHEMA)
+    if 'cover_letter' not in data and data.get('intro'):
+        data = {'cover_letter': [], 'owner_questions': ['The model returned no structured cover letter; draft it again.']}
+    grounded = application.ground(data, facts)
+    body_md = application.render_letter(grounded, opp.get('organization'), _applicant_name(conn, variant))
+    sections = application.sections(grounded, _cv_profile_entry(variant))
+    if proposal_id is None:
+        existing = proposal_store.list_proposals(conn, opportunity_id=opp['id'])
+        proposal = existing[0] if existing else proposal_store.create_proposal(conn, opp['id'])
+        proposal_id = proposal['id']
+    version = proposal_store.add_version(
+        conn, proposal_id, body_md, sections, None,
+        claims=grounded['claims'], unsupported=grounded['dropped'], trace_id=trace_id, created_by=created_by,
+    )
+    return {'id': proposal_id}, version, trace_id
+
+
 def _with_current_version(conn: Any, proposal_id: str) -> dict:
     result = proposal_store.get_proposal(conn, proposal_id)
     if result is None:
@@ -347,6 +389,15 @@ def draft(conn, opportunity_id: str, gateway=None, created_by: str = 'agent', ag
         match = None
     gw = gateway or get_gateway()
     notes = research(conn, opp, gw, agent_id=agent_id, task_id=task_id)
+    if _is_job(opp):
+        proposal, version, trace_id = _application_version(
+            conn, opp, facts, variant, gw, proposal_id=None, research_text=_describe_research(notes),
+            match_text=_describe_match(match), created_by=created_by, agent_id=agent_id, task_id=task_id)
+        audit.record(conn, created_by, 'proposal.drafted', proposal['id'], {
+            'opportunity_id': opportunity_id, 'version': version.get('n'), 'trace_id': trace_id,
+            'cv_profile': variant.get('name') if variant else None, 'kind': 'application',
+        })
+        return _with_current_version(conn, proposal['id'])
     messages = [
         {'role': 'system', 'content': SYSTEM_PROMPT},
         {'role': 'user', 'content': _draft_user_text(opp, notes, match, facts, job=_is_job(opp))},
@@ -384,6 +435,20 @@ def revise(conn, proposal_id: str, instructions: str, gateway=None, created_by: 
     if variant:
         facts = list(facts) + _variant_facts(conn, variant)
     gw = gateway or get_gateway()
+    if _is_job(opp):
+        try:
+            match = matching_store.get_match(conn, proposal['opportunity_id'])
+        except Exception:
+            match = None
+        _, version, trace_id = _application_version(
+            conn, opp, facts, variant, gw, proposal_id=proposal_id, research_text='No new research for a revision.',
+            match_text=_describe_match(match), current_body=current.get('body_md'), instructions=instructions,
+            created_by=created_by, agent_id=agent_id, task_id=task_id)
+        audit.record(conn, created_by, 'proposal.revised', proposal_id, {
+            'opportunity_id': proposal['opportunity_id'], 'version': version.get('n'), 'trace_id': trace_id,
+            'cv_profile': variant.get('name') if variant else None, 'kind': 'application',
+        })
+        return _with_current_version(conn, proposal_id)
     messages = [
         {'role': 'system', 'content': SYSTEM_PROMPT},
         {'role': 'user', 'content': _revise_user_text(opp, current, instructions, facts, job=_is_job(opp))},
