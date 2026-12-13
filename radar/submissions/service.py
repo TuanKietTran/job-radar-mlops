@@ -124,6 +124,24 @@ def _load_profile(conn: sqlite3.Connection) -> dict[str, Any]:
     return {}
 
 
+OWNER_GATE_REASON = "real applications always wait for the owner's approval"
+_NON_OWNER_DECIDERS = frozenset(["system", "agent", "autopilot", "policy", "worker"])
+
+
+def _owner_approved(conn: sqlite3.Connection, submission_id: str) -> bool:
+    """True when the newest approval for this submission was approved by the owner.
+
+    Policy can never stand in for this: a real application is sent only after
+    a person approved the exact reviewed snapshot.
+    """
+    approvals = sub_store.list_approvals(conn, subject_id=submission_id, limit=1)
+    if not approvals:
+        return False
+    latest = approvals[0]
+    decided_by = str(latest.get("decided_by") or "").strip().lower()
+    return latest.get("status") == "approved" and bool(decided_by) and decided_by not in _NON_OWNER_DECIDERS
+
+
 def get(conn: sqlite3.Connection, submission_id: str) -> dict[str, Any] | None:
     return sub_store.get_submission(conn, submission_id)
 
@@ -167,7 +185,11 @@ def request_submission(
         snapshot = _review_snapshot(conn, opportunity_id, proposal_id, version, adapter)
         decision = _decide(conn, opportunity_id, adapter, workflow_id)
         verdict = decision["decision"]
-        reason = ", ".join(decision.get("reasons") or [])
+        reasons = list(decision.get("reasons") or [])
+        if selected.real and verdict == "allow":
+            verdict = "needs_approval"
+            reasons.append(OWNER_GATE_REASON)
+        reason = ", ".join(reasons)
         status = {"allow": "approved", "deny": "cancelled", "needs_approval": "awaiting_approval"}[verdict]
         sid = new_id("sub")
         stamp = now()
@@ -343,6 +365,10 @@ def execute(
         if selected.real:
             if not load_settings().radar_allow_real_submissions:
                 raise ValueError("real submissions are disabled")
+            if not _owner_approved(conn, submission_id):
+                _request_approval(conn, submission_id, OWNER_GATE_REASON)
+                conn.execute("UPDATE submissions SET status='awaiting_approval', updated_at=? WHERE id=?", (now(), submission_id))
+                return sub_store.get_submission(conn, submission_id)
             if not sub.get("proposal_version"):
                 raise ValueError("this submission needs a reviewed proposal version")
             if snapshot is None or not current_snapshot.get("body_md"):
