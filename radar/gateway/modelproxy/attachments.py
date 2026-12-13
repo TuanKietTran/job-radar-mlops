@@ -1,10 +1,10 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Attachments for Muse: the proxy takes text only, so each image is
+Attachments for Model: the proxy takes text only, so each image is
 replaced by a text surrogate, a header with type and size plus what
 a describer could read from it. The only describer ported is the
-optional image command from MUSE_IMAGE_CMD or
-PI_MUSE_PROXY_IMAGE_CMD, run as <cmd> <image path> with stdout as
+optional image command from MODEL_IMAGE_CMD or
+MODEL_PROXY_IMAGE_CMD, run as <cmd> <image path> with stdout as
 the description. The macOS Vision OCR describer is NOT ported: with
 no command configured, the surrogate says no description is
 available. Results are cached by SHA256 of label plus base64 data.
@@ -55,9 +55,9 @@ def _clip(text: str, max_chars: int) -> str:
 
 
 def image_surrogate(image: ImageInput, description: str | None = None, label: str = '') -> str:
-    '''Pure: the text Muse sees in place of one image.'''
+    '''Pure: the text Model sees in place of one image.'''
     nbytes = len(image.data) * 3 // 4
-    header = f'[Attached image{label}: {image.mime_type}, {nbytes / 1024:.1f} KB. Muse cannot receive pixels through the proxy, so a text rendering follows.]'
+    header = f'[Attached image{label}: {image.mime_type}, {nbytes / 1024:.1f} KB. Model cannot receive pixels through the proxy, so a text rendering follows.]'
     body = description.strip() if description else ''
     if not body:
         return header + '\n(no text could be extracted from it — no image description command is configured, so a description is unavailable)'
@@ -66,7 +66,7 @@ def image_surrogate(image: ImageInput, description: str | None = None, label: st
 
 def _with_temp_image(image: ImageInput, fn: Callable[[str], Any]) -> Any:
     '''Write the image to a temp file with mode 0600, run fn, remove it.'''
-    with tempfile.TemporaryDirectory(prefix='muse-img-') as tmpdir:
+    with tempfile.TemporaryDirectory(prefix='model-img-') as tmpdir:
         path = Path(tmpdir) / ('image.' + _EXT.get(image.mime_type, 'bin'))
         path.write_bytes(base64.b64decode(image.data))
         path.chmod(0o600)
@@ -84,7 +84,7 @@ def _run_image_cmd(path: str, cmd: str) -> str | None:
 
 def default_describer(image: ImageInput, image_cmd: str | None = None) -> str | None:
     '''Only the configured image command; None when none is configured.'''
-    cmd = image_cmd or os.environ.get('MUSE_IMAGE_CMD') or os.environ.get('PI_MUSE_PROXY_IMAGE_CMD') or None
+    cmd = image_cmd or os.environ.get('MODEL_IMAGE_CMD') or os.environ.get('MODEL_PROXY_IMAGE_CMD') or None
     if not cmd:
         return None
     try:

@@ -1,6 +1,6 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Rearm digest for session.ts: after a Muse chat breaks down, build the first
+Rearm digest for session.ts: after a Model chat breaks down, build the first
 message of a fresh chat carrying the original task, latest message, a compact
 digest of tool steps and the newest OUTPUT, so work continues, never restarts.
 '''
@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .protocol import ToolDef
-from .session_text import NO_TOOLS_NOTE, MuseMessage, PlanLimits, clip, compact_system_prompt, text_of, tool_preamble
+from .session_text import NO_TOOLS_NOTE, ModelMessage, PlanLimits, clip, compact_system_prompt, text_of, tool_preamble
 def _get(obj: Any, *names: str, default: Any = None) -> Any:
     for name in names:
         if isinstance(obj, dict) and name in obj:

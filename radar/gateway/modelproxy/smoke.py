@@ -1,11 +1,11 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Opt-in live smoke for MuseProxyClient. Never run in pytest.
+Opt-in live smoke for ModelProxyClient. Never run in pytest.
 
 Usage (opt-in, live only):
-  MUSE_PROXY_CONFIG=$HOME/.pi/agent/muse-proxy.json .venv/bin/python -m radar.gateway.museproxy.smoke
+  MODEL_PROXY_CONFIG=$HOME/.config/model-proxy/model-proxy.json .venv/bin/python -m radar.gateway.modelproxy.smoke
 
-Sends ONE short prompt, runs the ONE @@RUN tool call Muse asks for
+Sends ONE short prompt, runs the ONE @@RUN tool call Model asks for
 (allow-listed below, nothing else is executed), sends the OUTPUT back
 as a second turn, and prints a JSON report of the actual response or
 the actual error. Never prints the API key or any credential.
@@ -20,12 +20,12 @@ import sys
 import uuid
 from typing import Any
 
-from .client import MuseProxyClient
-from .config import MuseConfigError, load_config
+from .client import ModelProxyClient
+from .config import ModelConfigError, load_config
 from .protocol import ToolDef, parse_runs
 
 PROMPT = (
-    'You are Muse, I am your hands on my laptop. '
+    'You are Model, I am your hands on my laptop. '
     'Reply with exactly one line and nothing else: '
     '@@RUN {"name": "bash", "arguments": {"command": "echo smoke-ok"}}'
 )
@@ -106,20 +106,20 @@ def run_smoke(prompt: str | None = None, conversation_id: str | None = None) -> 
     secret: str | None = None
     try:
         config = load_config()
-    except MuseConfigError as exc:
+    except ModelConfigError as exc:
         report['error'] = _redact(str(exc), None)
         return report
     secret = config.api_key
     client = None
     try:
-        client = MuseProxyClient(config)
+        client = ModelProxyClient(config)
         reply = client.chat(
             [{'role': 'user', 'content': prompt or PROMPT}],
             tools=[BASH_TOOL],
             conversation_id=conv,
         )
     except NotImplementedError as exc:
-        report['error'] = 'MuseProxyClient not implemented yet: ' + _redact(str(exc), secret)
+        report['error'] = 'ModelProxyClient not implemented yet: ' + _redact(str(exc), secret)
         return report
     except Exception as exc:
         report['error'] = _redact(str(exc), secret)
@@ -180,7 +180,7 @@ def run_smoke(prompt: str | None = None, conversation_id: str | None = None) -> 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog='radar.gateway.museproxy.smoke')
+    parser = argparse.ArgumentParser(prog='radar.gateway.modelproxy.smoke')
     parser.add_argument('--prompt', default=None, help='override the short smoke prompt')
     parser.add_argument('--conversation-id', default=None)
     args = parser.parse_args(argv)
@@ -189,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     if report.get('ok'):
         return 0
     error = str(report.get('error') or '')
-    if 'not implemented' in error or 'muse-proxy: cannot' in error or 'MuseConfigError' in error:
+    if 'not implemented' in error or 'model-proxy: cannot' in error or 'ModelConfigError' in error:
         return 2
     return 1
 

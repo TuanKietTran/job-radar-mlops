@@ -62,13 +62,13 @@ docker compose up --build -d
 
 This starts `api` on `http://127.0.0.1:8000` and a `worker`, sharing the `radar_data` volume (`/data/radar.db` in both containers). The image runs as non-root user `radar`, exposes port 8000, and health-checks `GET /api/health` every 30s.
 
-For the Muse gateway, create a `.env` file next to `docker-compose.yml` (never commit it; it holds credentials):
+For the Model gateway, create a `.env` file next to `docker-compose.yml` (never commit it; it holds credentials):
 
 ```sh
-LLM_PROVIDER=muse
-MUSE_BASE_URL=https://your-muse-gateway.example/v1
-MUSE_API_KEY=your-key
-MUSE_MODEL=muse
+LLM_PROVIDER=model
+MODEL_BASE_URL=https://your-model-gateway.example/v1
+MODEL_API_KEY=your-key
+MODEL_NAME=model
 ```
 
 Stop with `docker compose down`. Data stays in the `radar_data` volume; add `-v` to remove it.
@@ -91,11 +91,11 @@ python -m radar status     # db path, settings, table counts, migrations applied
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `RADAR_DB` | `data/radar/radar.db` | SQLite path; `/data/radar.db` in Docker |
-| `LLM_PROVIDER` | `muse` | `mock` for demo/tests |
-| `MUSE_BASE_URL` | unset | Muse gateway base URL |
-| `MUSE_API_KEY` | unset | Muse gateway key; keep in `.env`, never commit |
-| `MUSE_MODEL` | `muse` | Model name |
-| `MUSE_TIMEOUT_SECONDS` | `120` | Gateway timeout |
+| `LLM_PROVIDER` | `model` | `mock` for demo/tests |
+| `MODEL_BASE_URL` | unset | Model gateway base URL |
+| `MODEL_API_KEY` | unset | Model gateway key; keep in `.env`, never commit |
+| `MODEL_NAME` | `model` | Model name |
+| `MODEL_TIMEOUT_SECONDS` | `120` | Gateway timeout |
 | `LLM_ALLOW_FALLBACK` | `false` | Allow LLM fallback |
 | `RADAR_WORKERS` | CPU count | Worker count |
 | `RADAR_ALLOW_REAL_SUBMISSIONS` | `false` | Keep `false` unless a real submission is intended |

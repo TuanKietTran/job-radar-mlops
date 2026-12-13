@@ -1,21 +1,21 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
-Config for the muse-proxy client. Radar contract (COMMON.md):
-- If MUSE_BASE_URL and MUSE_API_KEY are both set, use them and read
+Config for the model-proxy client. Radar contract (COMMON.md):
+- If MODEL_BASE_URL and MODEL_API_KEY are both set, use them and read
   no file, even if a config file was named.
-- Otherwise read only the JSON file named by MUSE_PROXY_CONFIG
+- Otherwise read only the JSON file named by MODEL_PROXY_CONFIG
   (keys baseUrl and apiKey), or an explicit file argument. Never
-  read the pi home config implicitly, and never fall back to a
+  read the harness home config implicitly, and never fall back to a
   default host.
-- A missing base URL or API key raises MuseConfigError.
+- A missing base URL or API key raises ModelConfigError.
 - Never log or print the key: this module logs nothing, and the
   dataclass hides api_key from repr.
 Defaults (COMMON.md, session.ts DEFAULT_LIMITS, recovery.ts):
 max_chars 15000, rotate_turns 14, min_gap_ms 1500,
 max_recoveries 4 (0 turns recovery off, clamped to 10).
-Divergence from config.ts: the TS source used pi-prefixed env
-names, a default base URL, and a pi home config file as the
-default. Radar uses MUSE_* names only, with no defaults for
+Divergence from config.ts: the TS source used harness-prefixed env
+names, a default base URL, and a harness home config file as the
+default. Radar uses MODEL_* names only, with no defaults for
 base_url, api_key, or the config file path.
 '''
 from __future__ import annotations
@@ -33,12 +33,12 @@ DEFAULT_MAX_RECOVERIES = 4
 MAX_RECOVERIES_LIMIT = 10
 
 
-class MuseConfigError(ValueError):
+class ModelConfigError(ValueError):
     pass
 
 
 @dataclass(frozen=True)
-class MuseConfig:
+class ModelConfig:
     base_url: str
     api_key: str = field(repr=False)
     max_chars: int = DEFAULT_MAX_CHARS
@@ -62,13 +62,13 @@ def _parse_int(value: str | None) -> int | None:
 def _read_file(file_path: str) -> dict:
     path = Path(file_path)
     if not path.exists():
-        raise MuseConfigError(f'muse-proxy: cannot parse {file_path}')
+        raise ModelConfigError(f'model-proxy: cannot parse {file_path}')
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        raise MuseConfigError(f'muse-proxy: cannot parse {file_path}') from None
+        raise ModelConfigError(f'model-proxy: cannot parse {file_path}') from None
     if not isinstance(data, dict):
-        raise MuseConfigError(f'muse-proxy: cannot parse {file_path}')
+        raise ModelConfigError(f'model-proxy: cannot parse {file_path}')
     return data
 
 
@@ -78,13 +78,13 @@ def _clamp_recoveries(value: int | None) -> int:
     return min(value, MAX_RECOVERIES_LIMIT)
 
 
-def load_config(env: Mapping[str, str] | None = None, file: str | Path | None = None) -> MuseConfig:
+def load_config(env: Mapping[str, str] | None = None, file: str | Path | None = None) -> ModelConfig:
     if env is None:
         env = os.environ
-    env_url = (env.get('MUSE_BASE_URL') or '').strip()
-    env_key = (env.get('MUSE_API_KEY') or '').strip()
-    endpoint_name = (env.get('MUSE_PROXY_ENDPOINT') or '').strip()
-    file_path = str(file) if file is not None else env.get('MUSE_PROXY_CONFIG')
+    env_url = (env.get('MODEL_BASE_URL') or '').strip()
+    env_key = (env.get('MODEL_API_KEY') or '').strip()
+    endpoint_name = (env.get('MODEL_PROXY_ENDPOINT') or '').strip()
+    file_path = str(file) if file is not None else env.get('MODEL_PROXY_CONFIG')
     from_file: dict = {}
     endpoint = 'default'
     if env_url and env_key:
@@ -97,37 +97,37 @@ def load_config(env: Mapping[str, str] | None = None, file: str | Path | None = 
             chosen = next((e for e in endpoints if isinstance(e, dict) and str(e.get('name') or '') == endpoint_name), None) if isinstance(endpoints, list) else None
             if chosen is None:
                 known_names = ', '.join(known) if known else 'none'
-                raise MuseConfigError(f'muse-proxy: unknown endpoint {endpoint_name!r}. Known endpoints: {known_names}.')
+                raise ModelConfigError(f'model-proxy: unknown endpoint {endpoint_name!r}. Known endpoints: {known_names}.')
             from_file = chosen
             endpoint = endpoint_name
     elif endpoint_name:
-        raise MuseConfigError(f'muse-proxy: unknown endpoint {endpoint_name!r}. Known endpoints: none.')
-    file_label = file_path or 'MUSE_PROXY_CONFIG'
+        raise ModelConfigError(f'model-proxy: unknown endpoint {endpoint_name!r}. Known endpoints: none.')
+    file_label = file_path or 'MODEL_PROXY_CONFIG'
     api_key = env_key or str(from_file.get('apiKey') or '').strip()
     if not api_key:
-        raise MuseConfigError(
-            'muse-proxy: no API key. Set MUSE_API_KEY or put '
+        raise ModelConfigError(
+            'model-proxy: no API key. Set MODEL_API_KEY or put '
             f'apiKey in {file_label}.'
         )
     base_url = env_url or str(from_file.get('baseUrl') or '').strip()
     if not base_url:
-        raise MuseConfigError(
-            'muse-proxy: no base URL. Set MUSE_BASE_URL or put '
+        raise ModelConfigError(
+            'model-proxy: no base URL. Set MODEL_BASE_URL or put '
             f'baseUrl in {file_label}.'
         )
-    max_chars = _parse_int(env.get('MUSE_MAX_CHARS'))
-    rotate = _parse_int(env.get('MUSE_ROTATE_TURNS'))
-    gap = _parse_int(env.get('MUSE_MIN_GAP_MS'))
-    recoveries = _parse_int(env.get('MUSE_MAX_RECOVERIES'))
-    return MuseConfig(
+    max_chars = _parse_int(env.get('MODEL_MAX_CHARS'))
+    rotate = _parse_int(env.get('MODEL_ROTATE_TURNS'))
+    gap = _parse_int(env.get('MODEL_MIN_GAP_MS'))
+    recoveries = _parse_int(env.get('MODEL_MAX_RECOVERIES'))
+    return ModelConfig(
         base_url=base_url.rstrip('/'),
         api_key=api_key,
         max_chars=max_chars if max_chars is not None and max_chars > 1000 else DEFAULT_MAX_CHARS,
         rotate_turns=rotate if rotate is not None and rotate >= 2 else DEFAULT_ROTATE_TURNS,
         min_gap_ms=gap if gap is not None and gap >= 0 else DEFAULT_MIN_GAP_MS,
         max_recoveries=_clamp_recoveries(recoveries),
-        debug_path=env.get('MUSE_PROXY_DEBUG') or None,
-        image_cmd=env.get('MUSE_IMAGE_CMD') or None,
+        debug_path=env.get('MODEL_PROXY_DEBUG') or None,
+        image_cmd=env.get('MODEL_IMAGE_CMD') or None,
         endpoint=endpoint,
     )
 
@@ -142,11 +142,11 @@ def error_message_from_body(status: int, body: str) -> str:
                 detail = err.get('message')
             detail = detail or parsed.get('message') or parsed.get('detail')
         if isinstance(detail, str) and detail:
-            return f'muse-proxy {status}: {detail}'
+            return f'model-proxy {status}: {detail}'
     except (ValueError, TypeError):
         pass
     snippet = body[:300] or 'empty response'
-    return f'muse-proxy {status}: {snippet}'
+    return f'model-proxy {status}: {snippet}'
 
 
-__all__ = ['MuseConfig', 'MuseConfigError', 'load_config', 'error_message_from_body', 'DEFAULT_MAX_CHARS', 'DEFAULT_ROTATE_TURNS', 'DEFAULT_MIN_GAP_MS', 'DEFAULT_MAX_RECOVERIES', 'MAX_RECOVERIES_LIMIT']
+__all__ = ['ModelConfig', 'ModelConfigError', 'load_config', 'error_message_from_body', 'DEFAULT_MAX_CHARS', 'DEFAULT_ROTATE_TURNS', 'DEFAULT_MIN_GAP_MS', 'DEFAULT_MAX_RECOVERIES', 'MAX_RECOVERIES_LIMIT']

@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
 Port of attachments.test.ts cases that still apply (the macOS Vision
 OCR describer is not ported, so there is no OCR case). Client cases
@@ -10,7 +10,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from radar.gateway.museproxy.attachments import MAX_DESCRIPTION_CHARS, ImageInput, image_surrogate, inline_attachments
+from radar.gateway.modelproxy.attachments import MAX_DESCRIPTION_CHARS, ImageInput, image_surrogate, inline_attachments
 
 
 def _png_data(nbytes=2048):
@@ -58,8 +58,8 @@ def test_failing_describer_still_yields_header_only_surrogate():
 
 
 def test_image_file_path_in_user_text_gets_surrogate_unknown_paths_and_other_roles_left_alone():
-    tmpdir = tempfile.mkdtemp(prefix='muse-test-')
-    file = str(Path(tmpdir) / 'pi-clipboard-1.png')
+    tmpdir = tempfile.mkdtemp(prefix='model-test-')
+    file = str(Path(tmpdir) / 'clipboard-1.png')
     Path(file).write_bytes(bytes([7]) * 300)
     def describe(image):
         return 'OCR TEXT'
@@ -69,7 +69,7 @@ def test_image_file_path_in_user_text_gets_surrogate_unknown_paths_and_other_rol
         {'role': 'assistant', 'content': 'I looked at ' + file},
     ], describe)
     assert '/nope/missing.png' + chr(10) * 2 + '[Attached image file ' in out[0]['content']
-    assert 'pi-clipboard-1.png: image/png' in out[0]['content']
+    assert 'clipboard-1.png: image/png' in out[0]['content']
     assert 'OCR TEXT' in out[0]['content']
     assert 'OCR TEXT' in out[1]['content'][0]['text']
     assert out[2]['content'] == 'I looked at ' + file

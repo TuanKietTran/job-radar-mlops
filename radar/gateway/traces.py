@@ -19,7 +19,7 @@ REDACT_CHARS = 4000
 
 def redact_secrets(value: str, extra=()) -> str:
     text = str(value)
-    names = ('MUSE_API_KEY', 'RADAR_VAULT_KEY', 'RADAR_OWNER_PASSWORD_HASH', 'RADAR_SESSION_SECRET')
+    names = ('MODEL_API_KEY', 'RADAR_VAULT_KEY', 'RADAR_OWNER_PASSWORD_HASH', 'RADAR_SESSION_SECRET')
     for secret in [os.environ.get(name) for name in names] + list(extra):
         if secret:
             text = text.replace(str(secret), '[redacted]')

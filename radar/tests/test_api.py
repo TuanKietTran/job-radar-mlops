@@ -1,4 +1,4 @@
-'''Tests for muse-api: app assembly, health/metrics, overview, analytics, mlops.'''
+'''Tests for model-api: app assembly, health/metrics, overview, analytics, mlops.'''
 from __future__ import annotations
 
 import sqlite3
@@ -90,7 +90,7 @@ def test_analytics_with_seeded_data(client, db_path):
         (_OPP, ('opp_3', 'manual', 'ext-3', 'New Opp', 'frontend', 'new', 'fp3', '2026-12-06T00:00:00Z', '2026-12-06T00:00:00Z')),
         ('INSERT INTO matches (opportunity_id, score, result, scored_at) VALUES (?, ?, ?, ?)', ('opp_1', 90, '{}', '2026-12-07T00:00:00Z')),
         ('INSERT INTO matches (opportunity_id, score, result, scored_at) VALUES (?, ?, ?, ?)', ('opp_2', 30, '{}', '2026-12-07T00:00:00Z')),
-        ('INSERT INTO model_traces (id, at, provider, model, tokens_in, tokens_out, cost) VALUES (?, ?, ?, ?, ?, ?, ?)', ('tr_1', '2026-12-07T10:00:00Z', 'muse', 'muse', 10, 4, 0.01)),
+        ('INSERT INTO model_traces (id, at, provider, model, tokens_in, tokens_out, cost) VALUES (?, ?, ?, ?, ?, ?, ?)', ('tr_1', '2026-12-07T10:00:00Z', 'model', 'model', 10, 4, 0.01)),
     ])
     data = client.get('/api/analytics').json()
     assert data['opportunities_by_source'] == {'rss': 2, 'manual': 1}

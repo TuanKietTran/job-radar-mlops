@@ -114,7 +114,7 @@ async function load() {
     envBody.replaceChildren();
     const envDl = document.createElement('dl');
     envDl.className = 'dl';
-    dlRow(envDl, 'Provider', envNode('LLM_PROVIDER', 'muse'));
+    dlRow(envDl, 'Provider', envNode('LLM_PROVIDER', 'model'));
     dlRow(envDl, 'Workers', envNode('RADAR_WORKERS', 'CPU count'));
     dlRow(envDl, 'Fixture mode', envNode('RADAR_FIXTURE_MODE', 'on'));
     dlRow(envDl, 'Real submissions allowed', envNode('RADAR_ALLOW_REAL_SUBMISSIONS', 'off'));

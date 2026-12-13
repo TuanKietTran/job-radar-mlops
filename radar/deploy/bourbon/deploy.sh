@@ -2,7 +2,7 @@
 # Deploy Project Radar to bourbon (tailnet-only). Lead-owned; safe to re-run.
 # Usage: radar/deploy/bourbon/deploy.sh            # sync code, build, restart
 #        RADAR_SRC=DIR deploy.sh                    # ship DIR/radar (a staged tree) instead of the working tree
-#        radar/deploy/bourbon/deploy.sh --env      # also (re)write .env from ~/.pi/agent/muse-proxy.json
+#        radar/deploy/bourbon/deploy.sh --env      # also (re)write .env from ~/.config/model-proxy/model-proxy.json
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 radar_dir=$(cd "$here/../.." && pwd)
@@ -18,10 +18,10 @@ tar -C "${RADAR_SRC:-$radar_dir/..}" --exclude='__pycache__' --exclude='*.pyc' -
 ps 'New-Item -ItemType Directory -Force D:\services\project-radar, D:\services\project-radar\dockercfg | Out-Null; Set-Content -Encoding ascii D:\services\project-radar\dockercfg\config.json '"'"'{"cliPluginsExtraDirs":["C:\\Program Files\\Rancher Desktop\\resources\\resources\\win32\\docker-cli-plugins"]}'"'"' '
 scp -q -o BatchMode=yes "$work/radar.tgz" "$here/compose.yml" "$here/cloudflared.yml" bourbon:D:/services/project-radar/
 if [[ "${1:-}" == "--env" ]]; then
-  # Ship the Muse proxy config file as-is (read-only mount); no key is parsed or written to .env.
-  ps 'New-Item -ItemType Directory -Force D:\services\project-radar\muse | Out-Null'
-  scp -q -o BatchMode=yes "$HOME/.pi/agent/muse-proxy.json" bourbon:D:/services/project-radar/muse/muse-proxy.json
-  printf 'MUSE_MODEL=muse\n' > "$work/.env"
+  # Ship the Model proxy config file as-is (read-only mount); no key is parsed or written to .env.
+  ps 'New-Item -ItemType Directory -Force D:\services\project-radar\model | Out-Null'
+  scp -q -o BatchMode=yes "$HOME/.config/model-proxy/model-proxy.json" bourbon:D:/services/project-radar/model/model-proxy.json
+  printf 'MODEL_NAME=model\n' > "$work/.env"
   scp -q -o BatchMode=yes "$work/.env" bourbon:D:/services/project-radar/.env
 fi
 # Credential-store key: created once on bourbon, kept outside the data volume, never overwritten

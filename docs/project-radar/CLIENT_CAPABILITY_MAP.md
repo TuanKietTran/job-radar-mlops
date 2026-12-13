@@ -17,7 +17,7 @@ Scope: server of record is this checkout, branch project-radar-initial-release. 
 - IMPLEMENTED AND AVAILABLE: auth, health, overview, opportunities, sources, profile and variants, matches, proposals, submissions, approvals, challenges, agents, tasks, workflows, policy, credentials, gateway, analytics, notifications.
 - PARTIALLY IMPLEMENTED: autopilot, mlops.
 - NOT IMPLEMENTED: realtime.
-- IMPLEMENTED BUT NOT EXPOSED: none found for the areas below; the muse-proxy SSE parser is internal code, not a client route (see realtime).
+- IMPLEMENTED BUT NOT EXPOSED: none found for the areas below; the model-proxy SSE parser is internal code, not a client route (see realtime).
 - UNKNOWN: none of the listed areas; every area was found in source or OpenAPI.
 
 ## Auth - IMPLEMENTED AND AVAILABLE
@@ -228,7 +228,7 @@ Scope: server of record is this checkout, branch project-radar-initial-release. 
 ## Realtime - NOT IMPLEMENTED
 
 - No websocket route, no SSE route, no /ws path, and no StreamingResponse app route was found in radar/ (excluding radar/build and tests) or in /openapi.json.
-- The only SSE code found is radar/gateway/museproxy/stream.py: an internal SseParser used by the muse-proxy client to read a model provider stream, with chunk kinds progress, reply, cancel and other. It is not mounted as a FastAPI route and does not expose app state to clients.
+- The only SSE code found is radar/gateway/modelproxy/stream.py: an internal SseParser used by the model-proxy client to read a model provider stream, with chunk kinds progress, reply, cancel and other. It is not mounted as a FastAPI route and does not expose app state to clients.
 - A native client therefore has no server-push channel for opportunities, matches, tasks, agents, submissions or notifications. The honest implementation is polling the GET routes above, including GET /api/agents/{agent_id}/messages, GET /api/notifications and GET /api/audit.
 
 ## Gaps a native client cannot honestly implement

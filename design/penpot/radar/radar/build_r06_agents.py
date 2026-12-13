@@ -71,7 +71,7 @@ def frame_a():
         c.text(AX, base, aid, size=13, mono=True)
         c.text(RX, base, role, size=13)
         c.text(SX, base, skills, size=13, fill=c.c['secondary'])
-        c.text(MX, base, 'muse', size=13, mono=True, fill=c.c['secondary'])
+        c.text(MX, base, 'model', size=13, mono=True, fill=c.c['secondary'])
         status(c, STX, top + 10, state)
         c.text(TKX, base, tasks, size=13, mono=True)
         c.text(TOX, base, tokens, size=13, mono=True)
@@ -110,7 +110,7 @@ def frame_b():
     fw = 376
     select(c, fx, 232, fw, 'Role', 'Scout')
     input(c, fx, 304, fw, 'Skills', 'Sources, deduplication')
-    select(c, fx, 376, fw, 'Model route', 'muse')
+    select(c, fx, 376, fw, 'Model route', 'model')
     select(c, fx, 448, fw, 'Parent agent', 'agt-lead-01')
     checkbox(c, fx, 528, 'Start paused', checked=True)
     c.text(fx, 584, 'Workers: 8 (environment)', size=12, mono=True, fill=c.c['secondary'])

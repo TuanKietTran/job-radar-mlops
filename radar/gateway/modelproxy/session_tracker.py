@@ -1,8 +1,8 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
 
 SessionTracker and Plan, faithful port of session.ts lines 321-516.
-The tracker decides, per conversation, whether to reuse the Muse chat
-Muse already knows or start a fresh one, and builds the message Muse
+The tracker decides, per conversation, whether to reuse the Model chat
+Model already knows or start a fresh one, and builds the message Model
 should receive: the full preamble plus clipped transcript for a fresh
 chat, only the unseen tail for a continuing one.
 '''
@@ -17,7 +17,7 @@ from .session_text import (
     CONTINUE_NOTE,
     DEFAULT_LIMITS,
     NO_TOOLS_NOTE,
-    MuseMessage,
+    ModelMessage,
     PlanLimits,
     clip,
     compact_system_prompt,
@@ -44,7 +44,7 @@ def _get(obj: Any, *names: str, default: Any = None) -> Any:
 
 @dataclass
 class Plan:
-    # True when Muse has not seen this conversation (first turn, rewind, restart).
+    # True when Model has not seen this conversation (first turn, rewind, restart).
     key: str
     session_id: str
     content: str
@@ -65,7 +65,7 @@ class SessionTracker:
     def __init__(self, limits: Any = None) -> None:
         self._limits = limits if limits is not None else DEFAULT_LIMITS
         self._states: dict[str, _State] = {}
-        # Every Muse chat this tracker started and has not retired yet.
+        # Every Model chat this tracker started and has not retired yet.
         self._owned: set[str] = set()
         # Chats dropped along the way (rewind, wear, refusal), waiting for take_abandoned().
         self._abandoned: list[str] = []
@@ -82,7 +82,7 @@ class SessionTracker:
         tools = tools or []
         convo = [m for m in messages if _get(m, 'role') != 'system']
         if not convo:
-            raise ValueError('muse-proxy received an empty context')
+            raise ValueError('model-proxy received an empty context')
         key = conversation_key(convo, salt)
         state = self._states.get(key)
         rotate_turns = _get(limits, 'rotate_turns', 'rotateTurns')
@@ -114,7 +114,7 @@ class SessionTracker:
         )
 
     def reset(self, key: str) -> None:
-        # Forget a conversation so the next plan starts a brand-new Muse chat.
+        # Forget a conversation so the next plan starts a brand-new Model chat.
         state = self._states.get(key)
         if state is not None:
             self._abandon(state.session_id)
@@ -129,7 +129,7 @@ class SessionTracker:
         limits: Any = None,
         tools: list[Any] | None = None,
     ) -> Plan:
-        # Open a replacement chat for a conversation Muse stopped following:
+        # Open a replacement chat for a conversation Model stopped following:
         # the chat behind previous (even one never committed) and the
         # conversation recorded chat are both abandoned, and the new chat
         # starts from a chained-context message (preamble, task, progress
@@ -138,7 +138,7 @@ class SessionTracker:
         tools = tools or []
         convo = [m for m in messages if _get(m, 'role') != 'system']
         if not convo:
-            raise ValueError('muse-proxy received an empty context')
+            raise ValueError('model-proxy received an empty context')
         key = conversation_key(convo, salt)
         state = self._states.get(key)
         if state is not None:
@@ -164,13 +164,13 @@ class SessionTracker:
             self._abandon(plan.session_id)
 
     def chats(self) -> list[str]:
-        # Muse chats started here and still in use.
+        # Model chats started here and still in use.
         return list(self._owned)
 
     def retire(self, keep: Any = ()) -> list[str]:
         # Retire every chat except keep: forget them and any conversation
         # using them, so the next plan opens a new chat. Returns the retired
-        # ids. (Muse offers no call to delete a side chat, so this only ends our use of it.)
+        # ids. (Model offers no call to delete a side chat, so this only ends our use of it.)
         spare = set(keep)
         gone = [session_id for session_id in self._owned if session_id not in spare]
         gone_set = set(gone)

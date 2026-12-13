@@ -4,7 +4,7 @@ Status: current milestone, 2026-12-09. Standalone Radar. No Ruxt runtime. Dynami
 
 Update 2026-12-10: native Rune window runs offline with data unconnected; real server-side ABI is not implemented; the current client-side wrapper still uses HTTP; tests are paused.
 
-Current milestone 2026-12-09, live local demo verified: http://127.0.0.1:8814, PID 3214111, HTTP 200, workspace 2, own SQLite /home/shin/.local/share/project-radar/local-demo-20261209-0825.db (450560 bytes, 08:26), 4 recorded fixture opportunities, 3 mock drafts, 7 product agents (sqlite3 counts verified). Mock gateway, auth off, fixture mode on, real submissions off, loopback only; not live Muse and not a production release. Demo workflow was initially threshold-blocked; integration is fixing demo only. Native timer prh1-radar-hourly-20261209 (1 hour), H1 wake not chat. CSS graphite palette + 248px sidebar saved 08:27; geometry, fonts and Overview not complete. Runtime bound-gateway facade saved 08:33 in radar/agents/context.py; scheduler root radar/scheduler.py + CLI 08:26, fencing fixes pending; workflows future API pending. Final 25 tests not run; 17/22/8 pytest runs are unauthorized historical, outside final. Design source: only the local tree design/penpot/radar/ (R00-R15 SVG+PNG, renderkit.py, radarkit.py). Bourbon Penpot is not available and is not a dependency; do not open, fetch, or cite it. See DESIGN_SYSTEM.md and radar/README.md Run locally.
+Current milestone 2026-12-09, live local demo verified: http://127.0.0.1:8814, PID 3214111, HTTP 200, workspace 2, own SQLite /home/shin/.local/share/project-radar/local-demo-20261209-0825.db (450560 bytes, 08:26), 4 recorded fixture opportunities, 3 mock drafts, 7 product agents (sqlite3 counts verified). Mock gateway, auth off, fixture mode on, real submissions off, loopback only; not live Model and not a production release. Demo workflow was initially threshold-blocked; integration is fixing demo only. Native timer prh1-radar-hourly-20261209 (1 hour), H1 wake not chat. CSS graphite palette + 248px sidebar saved 08:27; geometry, fonts and Overview not complete. Runtime bound-gateway facade saved 08:33 in radar/agents/context.py; scheduler root radar/scheduler.py + CLI 08:26, fencing fixes pending; workflows future API pending. Final 25 tests not run; 17/22/8 pytest runs are unauthorized historical, outside final. Design source: only the local tree design/penpot/radar/ (R00-R15 SVG+PNG, renderkit.py, radarkit.py). Bourbon Penpot is not available and is not a dependency; do not open, fetch, or cite it. See DESIGN_SYSTEM.md and radar/README.md Run locally.
 
 ## 1. Overview
 
@@ -56,8 +56,8 @@ Migrations present in this milestone: 0001_core, 0002_opportunities, 0003_profil
 
 ### 2.6 Gateway - radar/gateway/
 
-- base.py: Gateway interface, GatewayError, Completion, get_gateway(settings). muse.py: Muse provider. mock.py: offline mock provider for tests and demo. prompts.py: prompt ids and versions. traces.py: per-call trace, cost and latency records.
-- museproxy/: client.py, client_http.py, session.py, session_tracker.py, session_text.py, session_rearm.py, recovery.py, recovery_classify.py, protocol.py, stream.py, attachments.py, config.py, smoke.py. This is the Muse proxy client used by the gateway; recovery classification is a port of the recovery classifier, phrases and transcript helpers only.
+- base.py: Gateway interface, GatewayError, Completion, get_gateway(settings). model.py: Model provider. mock.py: offline mock provider for tests and demo. prompts.py: prompt ids and versions. traces.py: per-call trace, cost and latency records.
+- modelproxy/: client.py, client_http.py, session.py, session_tracker.py, session_text.py, session_rearm.py, recovery.py, recovery_classify.py, protocol.py, stream.py, attachments.py, config.py, smoke.py. This is the Model proxy client used by the gateway; recovery classification is a port of the recovery classifier, phrases and transcript helpers only.
 - The runtime never calls a model directly. All model work goes through the gateway, so traces, cost and latency are recorded per task and agent.
 - No secrets are returned by the gateway API. Gateway configuration is env-driven.
 
@@ -156,7 +156,7 @@ No step skips the previous gate. Discovery cannot draft, matching cannot submit,
 ## 8. Client app and server
 
 - Server: python -m radar serve, default host 127.0.0.1 port 8000. Worker: python -m radar worker. Demo: python -m radar demo. Migrate: python -m radar migrate. Status: python -m radar status.
-- Docker: radar/Dockerfile and radar/docker-compose.yml, build context radar/. Compose loads a .env file next to it for MUSE_BASE_URL, MUSE_API_KEY and MUSE_MODEL. Never commit .env.
+- Docker: radar/Dockerfile and radar/docker-compose.yml, build context radar/. Compose loads a .env file next to it for MODEL_BASE_URL, MODEL_API_KEY and MODEL_NAME. Never commit .env.
 - The static frontend is served by the same server. There is no separate frontend build or deployment.
 
 ## 9. Application pipeline
