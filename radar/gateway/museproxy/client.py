@@ -119,6 +119,10 @@ class MuseProxyClient:
                 rearm=rearm, note=notes.append, sleep=self._sleep,
                 is_aborted=lambda: _is_cancelled(cancel),
                 max_recoveries=self.config.max_recoveries,
+                # Recovery off (pool failover sets this on non-last
+                # endpoints) also skips ladder transient retries, so a
+                # dead endpoint fails over immediately.
+                max_transient_retries=0 if self.config.max_recoveries == 0 else None,
             ))
         except RecoveryError as exc:
             self.tracker.discard(exc.plan)

@@ -38,6 +38,15 @@ class MuseConfigError(ValueError):
 
 
 @dataclass(frozen=True)
+class PoolEndpoint:
+    '''One enabled gadget in the muse-proxy endpoint pool.'''
+
+    name: str
+    base_url: str
+    api_key: str = field(repr=False)
+
+
+@dataclass(frozen=True)
 class MuseConfig:
     base_url: str
     api_key: str = field(repr=False)
@@ -48,6 +57,7 @@ class MuseConfig:
     debug_path: str | None = None
     image_cmd: str | None = None
     endpoint: str = 'default'
+    endpoints: tuple[PoolEndpoint, ...] = field(default=(), repr=False)
 
 
 def _parse_int(value: str | None) -> int | None:
@@ -78,6 +88,30 @@ def _clamp_recoveries(value: int | None) -> int:
     return min(value, MAX_RECOVERIES_LIMIT)
 
 
+def _parse_endpoints(raw: object) -> tuple[PoolEndpoint, ...]:
+    '''Enabled pool entries from the config file, in file order.
+
+    Entries missing a name, baseUrl or apiKey, duplicates, and entries
+    with enabled=false are skipped; a missing enabled flag counts as
+    enabled, matching the pi pool config shape.
+    '''
+    if not isinstance(raw, list):
+        return ()
+    seen: set[str] = set()
+    pool: list[PoolEndpoint] = []
+    for entry in raw:
+        if not isinstance(entry, dict) or entry.get('enabled') is False:
+            continue
+        name = str(entry.get('name') or '').strip()
+        base_url = str(entry.get('baseUrl') or '').strip().rstrip('/')
+        api_key = str(entry.get('apiKey') or '').strip()
+        if not name or not base_url or not api_key or name in seen:
+            continue
+        seen.add(name)
+        pool.append(PoolEndpoint(name, base_url, api_key))
+    return tuple(pool)
+
+
 def load_config(env: Mapping[str, str] | None = None, file: str | Path | None = None) -> MuseConfig:
     if env is None:
         env = os.environ
@@ -87,19 +121,23 @@ def load_config(env: Mapping[str, str] | None = None, file: str | Path | None = 
     file_path = str(file) if file is not None else env.get('MUSE_PROXY_CONFIG')
     from_file: dict = {}
     endpoint = 'default'
+    pool: tuple[PoolEndpoint, ...] = ()
     if env_url and env_key:
         pass
     elif file_path:
         from_file = _read_file(file_path)
+        pool = _parse_endpoints(from_file.get('endpoints'))
         if endpoint_name:
-            endpoints = from_file.get('endpoints')
-            known = [str(e.get('name')) for e in endpoints if isinstance(e, dict) and e.get('name')] if isinstance(endpoints, list) else []
-            chosen = next((e for e in endpoints if isinstance(e, dict) and str(e.get('name') or '') == endpoint_name), None) if isinstance(endpoints, list) else None
+            chosen = next((e for e in pool if e.name == endpoint_name), None)
             if chosen is None:
-                known_names = ', '.join(known) if known else 'none'
+                known_names = ', '.join(e.name for e in pool) if pool else 'none'
                 raise MuseConfigError(f'muse-proxy: unknown endpoint {endpoint_name!r}. Known endpoints: {known_names}.')
-            from_file = chosen
+            from_file = {'baseUrl': chosen.base_url, 'apiKey': chosen.api_key}
             endpoint = endpoint_name
+        elif pool:
+            first = pool[0]
+            from_file = {'baseUrl': first.base_url, 'apiKey': first.api_key}
+            endpoint = first.name
     elif endpoint_name:
         raise MuseConfigError(f'muse-proxy: unknown endpoint {endpoint_name!r}. Known endpoints: none.')
     file_label = file_path or 'MUSE_PROXY_CONFIG'
@@ -129,6 +167,7 @@ def load_config(env: Mapping[str, str] | None = None, file: str | Path | None = 
         debug_path=env.get('MUSE_PROXY_DEBUG') or None,
         image_cmd=env.get('MUSE_IMAGE_CMD') or None,
         endpoint=endpoint,
+        endpoints=pool,
     )
 
 
@@ -149,4 +188,4 @@ def error_message_from_body(status: int, body: str) -> str:
     return f'muse-proxy {status}: {snippet}'
 
 
-__all__ = ['MuseConfig', 'MuseConfigError', 'load_config', 'error_message_from_body', 'DEFAULT_MAX_CHARS', 'DEFAULT_ROTATE_TURNS', 'DEFAULT_MIN_GAP_MS', 'DEFAULT_MAX_RECOVERIES', 'MAX_RECOVERIES_LIMIT']
+__all__ = ['MuseConfig', 'MuseConfigError', 'PoolEndpoint', 'load_config', 'error_message_from_body', 'DEFAULT_MAX_CHARS', 'DEFAULT_ROTATE_TURNS', 'DEFAULT_MIN_GAP_MS', 'DEFAULT_MAX_RECOVERIES', 'MAX_RECOVERIES_LIMIT']

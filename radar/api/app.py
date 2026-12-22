@@ -33,6 +33,7 @@ _ROUTERS: list[tuple[str, list[tuple[str, str]]]] = [
     ("agents", [("radar.agents.api", "router")]),
     ("tasks", [("radar.agents.api", "tasks_router")]),
     ("gateway", [("radar.gateway.api", "router")]),
+    ("agent", [("radar.gateway.api", "agent_router")]),
     ("proposals", [("radar.proposals.api", "router")]),
     ("submissions", [("radar.submissions.api", "router"), ("radar.submit.api", "router")]),
     ("approvals", [("radar.submissions.api", "approvals_router")]),

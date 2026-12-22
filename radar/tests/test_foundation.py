@@ -23,7 +23,7 @@ SENTINEL = 'sentinel-key-987654321'
 
 
 def _is_source(p):
-    return not any(part.startswith('.') or part in {'__pycache__', 'tests', 'build', 'dist'} for part in p.relative_to(RADAR_DIR).parts)
+    return not any(part.startswith('.') or part.endswith('.egg-info') or part in {'__pycache__', 'tests', 'build', 'dist'} for part in p.relative_to(RADAR_DIR).parts)
 
 
 def _py_files():
@@ -210,7 +210,7 @@ def test_no_secrets_key_never_exposed(db_path, monkeypatch):
     for p in RADAR_DIR.rglob('*'):
         if not p.is_file():
             continue
-        if '__pycache__' in p.parts or '.pytest_cache' in p.parts:
+        if any(part in {'.venv', '__pycache__', '.pytest_cache', 'build'} or part.endswith('.egg-info') for part in p.parts):
             continue
         if p.suffix == '.pyc' or p.resolve() == THIS_FILE or p.name in LEGACY_FILES:
             continue

@@ -8,10 +8,12 @@ from pydantic import BaseModel
 
 from ..config import load_settings
 from ..db import dumps, get_conn, loads, now
-from .base import get_gateway
+from . import agent_service
+from .base import GatewayError, get_gateway
 from .traces import get_trace, list_traces
 
 router = APIRouter(prefix='/api/gateway', tags=['gateway'])
+agent_router = APIRouter(prefix='/api/agent', tags=['agent'])
 
 
 class RoutesBody(BaseModel):
@@ -21,6 +23,15 @@ class RoutesBody(BaseModel):
 class TestBody(BaseModel):
     prompt: str = 'Say hello in one short sentence.'
     model: str | None = None
+
+
+class AgentSessionBody(BaseModel):
+    title: str | None = None
+
+
+class AgentMessageBody(BaseModel):
+    content: str | None = None
+    message: str | None = None
 
 
 def _resolved_config(settings):
@@ -95,3 +106,31 @@ def gateway_test(body: TestBody, conn=Depends(get_conn)):
     gateway = get_gateway(settings)
     completion = gateway.complete([{'role': 'user', 'content': body.prompt}], model=body.model, conn=conn, prompt_id='gateway.test')
     return {'text': completion.text, 'model': completion.model, 'usage': completion.usage, 'cost': completion.cost, 'trace_id': completion.trace_id, 'latency_ms': completion.latency_ms}
+
+
+@agent_router.post('/sessions')
+def create_agent_session(body: AgentSessionBody | None = None, conn=Depends(get_conn)):
+    return agent_service.create_session(conn, title=body.title if body else None)
+
+
+@agent_router.get('/sessions/{session_id}')
+def get_agent_session(session_id: str, conn=Depends(get_conn)):
+    session = agent_service.get_session(conn, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail='agent session not found')
+    return session
+
+
+@agent_router.post('/sessions/{session_id}/messages')
+def post_agent_message(session_id: str, body: AgentMessageBody, conn=Depends(get_conn)):
+    content = (body.content or body.message or '').strip()
+    if not content:
+        raise HTTPException(status_code=422, detail='content is required')
+    try:
+        result = agent_service.post_message(conn, session_id, content)
+    except ValueError:
+        raise HTTPException(status_code=404, detail='agent session not found') from None
+    except GatewayError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+    result['text'] = result['message']['content']
+    return result

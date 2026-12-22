@@ -88,8 +88,8 @@ class MuseProvider:
         self._client = client
         if client is None and proxy_client is None:
             if self.transport_kind == 'session' and (os.getenv('MUSE_PROXY_CONFIG') or (self.base_url and self.api_key)):
-                from .museproxy.client import MuseProxyClient
                 from .museproxy.config import load_config, MuseConfigError
+                from .museproxy.pool import PooledMuseProxyClient
 
                 env = dict(os.environ)
                 if self.base_url:
@@ -100,7 +100,7 @@ class MuseProvider:
                     config = load_config(env)
                 except MuseConfigError as exc:
                     raise GatewayError(str(exc)) from exc
-                self.proxy_client = MuseProxyClient(config, http=httpx.Client(timeout=self.timeout, transport=transport))
+                self.proxy_client = PooledMuseProxyClient(config, http=httpx.Client(timeout=self.timeout, transport=transport))
             elif self.base_url:
                 if not self.api_key:
                     raise GatewayError('MUSE_API_KEY is required with MUSE_BASE_URL')
@@ -140,7 +140,7 @@ class MuseProvider:
         return calls
 
     def _complete_via_proxy(self, messages: list, *, model: str | None, json_schema: dict | None, tools: list | None, conversation_id: str | None, timeout: float | None) -> Completion | None:
-        '''One turn through MuseProxyClient.chat, or None to fall back.'''
+        '''One turn through the pooled proxy client chat, or None to fall back.'''
         proxy = self._proxy_client()
         if proxy is None:
             return None

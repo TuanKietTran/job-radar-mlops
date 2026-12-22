@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from radar.config import Settings
+from radar.config import Settings, load_settings
 from radar.db import dumps
 from radar.gateway import Gateway, GatewayError, MockProvider, MuseProvider, get_gateway, register_prompt, render, route
 from radar.gateway.api import router as gateway_router
@@ -285,3 +286,35 @@ def test_api_test_and_traces(db_path, monkeypatch):
     assert any(t['id'] == data['trace_id'] for t in traces)
     assert client.get('/api/gateway/traces/' + data['trace_id']).status_code == 200
     assert client.get('/api/gateway/traces/trace-nope').status_code == 404
+
+
+def test_gateway_defaults_are_muse_without_fallback(monkeypatch):
+    for name in ('LLM_PROVIDER', 'LLM_ALLOW_FALLBACK', 'MUSE_BASE_URL', 'MUSE_API_KEY', 'MUSE_MODEL'):
+        monkeypatch.delenv(name, raising=False)
+    settings = load_settings()
+    assert settings.llm_provider == 'muse'
+    assert settings.llm_allow_fallback is False
+    assert settings.muse_base_url is None
+    assert settings.muse_api_key is None
+    assert settings.muse_model == 'muse'
+    assert Settings().llm_provider == 'muse'
+    assert Settings().llm_allow_fallback is False
+
+
+def test_model_calls_have_one_gateway_origin():
+    root = Path(__file__).resolve().parents[1]
+    forbidden = ('openai', 'anthropic', 'chat/completions', 'museproxyclient', 'muse-proxy', 'museprovider', 'mockprovider')
+    offenders = []
+    for path in root.rglob('*.py'):
+        rel = path.relative_to(root)
+        if rel.parts[0] in {'gateway', 'tests'}:
+            continue
+        if any(part in {'.venv', 'build'} or part.endswith('.egg-info') for part in rel.parts):
+            continue
+        text = path.read_text(encoding='utf-8', errors='ignore').lower()
+        hits = [term for term in forbidden if term in text]
+        if rel != Path('config.py') and ('muse_base_url' in text or 'muse_api_key' in text):
+            hits.append('muse endpoint config')
+        if hits:
+            offenders.append(str(rel) + ': ' + ', '.join(hits))
+    assert offenders == []

@@ -35,7 +35,7 @@ def test_no_secrets_in_radar():
     for p in RADAR_DIR.rglob('*'):
         if not p.is_file():
             continue
-        if '__pycache__' in p.parts or '.pytest_cache' in p.parts:
+        if any(part in {'.venv', '__pycache__', '.pytest_cache', 'build'} or part.endswith('.egg-info') for part in p.parts):
             continue
         if p.suffix == '.pyc' or p.resolve() == THIS_FILE:
             continue

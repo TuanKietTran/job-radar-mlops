@@ -233,9 +233,17 @@ def test_global_and_workflow_pause_block_an_already_approved_attempt(conn):
     assert service.execute(conn, sub["id"])["status"] == "submitted"
 
 
-def test_outcomes_require_submission_and_update_opportunity(conn):
+def test_outcomes_require_submission_and_update_opportunity(conn, monkeypatch):
+    class FixtureRemote(SubmissionAdapter):
+        name, real = 'fixture_remote', True
+
+        def submit(self, *args):
+            return Result(status='submitted', receipt='RECORDED-only')
+
+    monkeypatch.setitem(adapters._REGISTRY, FixtureRemote.name, FixtureRemote)
+    monkeypatch.setenv('RADAR_ALLOW_REAL_SUBMISSIONS', 'true')
     oid, pid = seed(conn)
-    sub = approved(conn, oid, pid)
+    sub = approved(conn, oid, pid, FixtureRemote.name)
     with pytest.raises(ValueError, match="confirmed submission"):
         service.record_outcome(conn, sub["id"], "won")
     service.execute(conn, sub["id"])
@@ -245,6 +253,11 @@ def test_outcomes_require_submission_and_update_opportunity(conn):
     assert opportunities.get(conn, oid)["status"] == "won"
     service.record_outcome(conn, sub["id"], "lost")
     assert opportunities.get(conn, oid)["status"] == "lost"
+    mock_oid, mock_pid = seed(conn, 'two')
+    mock_sub = approved(conn, mock_oid, mock_pid)
+    service.execute(conn, mock_sub["id"])
+    assert service.record_outcome(conn, mock_sub["id"], "won")["outcome"] == "won"
+    assert opportunities.get(conn, mock_oid)["status"] == "new"
 
 
 def test_workflow_exclusive_lease_is_renewed(db_path):

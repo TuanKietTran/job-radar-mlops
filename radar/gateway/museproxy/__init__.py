@@ -7,7 +7,7 @@ client tool definitions and response_format, keeps history server-side
 per session_id and forwards only the last user message, and accepts
 text only. Tools travel as @@RUN lines. This package is the entry
 point: it re-exports the public names of the proto-owned modules
-(config, stream, protocol, client, session, recovery). Names are resolved lazily so importing
+(config, stream, protocol, client, session, recovery, pool). Names are resolved lazily so importing
 the package does not fail while a sibling module is still a
 placeholder or unwritten.
 '''
@@ -15,6 +15,7 @@ placeholder or unwritten.
 __all__ = [
     'MuseConfig',
     'MuseConfigError',
+    'PoolEndpoint',
     'load_config',
     'error_message_from_body',
     'DEFAULT_MAX_CHARS',
@@ -35,6 +36,11 @@ __all__ = [
     'FORMAT_REMINDER',
     'correction_message',
     'MuseProxyClient',
+    'PooledMuseProxyClient',
+    'PoolRouter',
+    'EndpointHealth',
+    'is_failover_status',
+    'probe_endpoint',
     'MuseBlock',
     'MuseMessage',
     'PlanLimits',
@@ -87,6 +93,7 @@ __all__ = [
 _EXPORTS = {
     'MuseConfig': '.config',
     'MuseConfigError': '.config',
+    'PoolEndpoint': '.config',
     'load_config': '.config',
     'error_message_from_body': '.config',
     'DEFAULT_MAX_CHARS': '.config',
@@ -107,6 +114,11 @@ _EXPORTS = {
     'FORMAT_REMINDER': '.protocol',
     'correction_message': '.protocol',
     'MuseProxyClient': '.client',
+    'PooledMuseProxyClient': '.pool',
+    'PoolRouter': '.pool',
+    'EndpointHealth': '.pool',
+    'is_failover_status': '.pool',
+    'probe_endpoint': '.pool',
     'MuseBlock': '.session',
     'MuseMessage': '.session',
     'PlanLimits': '.session',

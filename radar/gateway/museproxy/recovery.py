@@ -46,6 +46,7 @@ class LadderOptions:
     is_aborted: Callable | None = None
     max_recoveries: Any = None
     max_format_retries: Any = None
+    max_transient_retries: Any = None
 @dataclass
 class LadderResult:
     plan: Any
@@ -114,13 +115,15 @@ def _give_up_message(failure, tried, cap):
     return 'muse-proxy: ' + _GIVE_UP.get(kind, 'Muse kept failing') + ' (' + str(reason) + '). ' + steps + ' Recovery stops after ' + str(cap) + ' per turn (PI_MUSE_PROXY_MAX_RECOVERIES); send ' + _DQ + 'continue' + _DQ + ' to try again.'
 def run_ladder(options):
     if isinstance(options, dict):
-        options = LadderOptions(plan=_get(options, 'plan'), tool_defs=_get(options, 'tool_defs', 'toolDefs', default=[]), transcript=_get(options, 'transcript', default=[]), ask=_get(options, 'ask'), rearm=_get(options, 'rearm'), note=_get(options, 'note'), sleep=_get(options, 'sleep'), is_aborted=_get(options, 'is_aborted', 'isAborted'), max_recoveries=_get(options, 'max_recoveries', 'maxRecoveries'), max_format_retries=_get(options, 'max_format_retries', 'maxFormatRetries'))
+        options = LadderOptions(plan=_get(options, 'plan'), tool_defs=_get(options, 'tool_defs', 'toolDefs', default=[]), transcript=_get(options, 'transcript', default=[]), ask=_get(options, 'ask'), rearm=_get(options, 'rearm'), note=_get(options, 'note'), sleep=_get(options, 'sleep'), is_aborted=_get(options, 'is_aborted', 'isAborted'), max_recoveries=_get(options, 'max_recoveries', 'maxRecoveries'), max_format_retries=_get(options, 'max_format_retries', 'maxFormatRetries'), max_transient_retries=_get(options, 'max_transient_retries', 'maxTransientRetries'))
     plan = _get(options, 'plan'); tool_defs = _get(options, 'tool_defs', 'toolDefs', default=[]) or []; transcript = _get(options, 'transcript', default=[]) or []
     ask_fn = _get(options, 'ask'); rearm_fn = _get(options, 'rearm')
     note_fn = _get(options, 'note') or (lambda text: None); sleep_fn = _get(options, 'sleep') or (lambda ms: time.sleep(ms / 1000.0)); is_aborted_fn = _get(options, 'is_aborted', 'isAborted')
     if ask_fn is None or rearm_fn is None: raise TypeError('run_ladder needs ask and rearm callables')
     cap = clamp_recoveries(_get(options, 'max_recoveries', 'maxRecoveries')); format_max = _get(options, 'max_format_retries', 'maxFormatRetries')
     if format_max is None: format_max = MAX_FORMAT_RETRIES
+    transient_max = _get(options, 'max_transient_retries', 'maxTransientRetries')
+    transient_cap = len(TRANSIENT_BACKOFF_MS) if transient_max is None else max(0, min(len(TRANSIENT_BACKOFF_MS), int(transient_max)))
     last_tool_result = last_tool_output(transcript); history = history_from_transcript(transcript)
     tried = []; content = _get(plan, 'content', default=''); recoveries = 0; rearms = 0; format_retries = 0; transient_retries = 0; nudged = False; transient_rearmed = False
     def give_up(failure): return RecoveryError(_give_up_message(failure, tried, cap), plan, failure, list(tried))
@@ -137,9 +140,9 @@ def run_ladder(options):
         except Exception as error:
             if not is_transient(error) or (callable(is_aborted_fn) and is_aborted_fn()): raise
             failure = classify(ClassifyInput(replies=[], parsed_calls=[], parse_errors=[], tool_defs=tool_defs, history=history, error=error))
-            if transient_retries < len(TRANSIENT_BACKOFF_MS):
+            if transient_retries < transient_cap:
                 ms = TRANSIENT_BACKOFF_MS[transient_retries]; transient_retries += 1; note_fn(_LEAD.get('transient', '') + ', retrying in ' + str(ms / 1000) + 's (' + str(transient_retries) + '/' + str(len(TRANSIENT_BACKOFF_MS)) + ') ...'); sleep_fn(ms); continue
-            if not transient_rearmed: tried.append('retried the connection ' + str(len(TRANSIENT_BACKOFF_MS)) + ' times (' + '/'.join(str(m // 1000) + 's' for m in TRANSIENT_BACKOFF_MS) + ' back-off)')
+            if not transient_rearmed and transient_cap: tried.append('retried the connection ' + str(transient_cap) + ' times (' + '/'.join(str(m // 1000) + 's' for m in TRANSIENT_BACKOFF_MS[:transient_cap]) + ' back-off)')
             if transient_rearmed or recoveries >= cap: raise give_up(failure)
             transient_rearmed = True; rearm(failure, False); continue
         replies = _get(result, 'replies')

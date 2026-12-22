@@ -13,7 +13,7 @@ SOURCE_SUFFIXES = frozenset(['.py', '.sql', '.html', '.js', '.css', '.md', '.tom
 
 
 def _is_source(p):
-    return not any(part.startswith('.') or part in {'__pycache__', 'tests', 'build', 'dist'} for part in p.relative_to(RADAR_DIR).parts)
+    return not any(part.startswith('.') or part.endswith('.egg-info') or part in {'__pycache__', 'tests', 'build', 'dist'} for part in p.relative_to(RADAR_DIR).parts)
 
 
 def _py_files():

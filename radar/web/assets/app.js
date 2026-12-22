@@ -10,6 +10,7 @@ const NAV_GROUPS = [
   ] },
   { label: 'Agents', items: [
     { key: 'agents', label: 'Agents', href: 'agents.html' },
+    { key: 'agent', label: 'Agent', href: 'agent.html', icon: 'agents' },
     { key: 'hierarchy', label: 'Hierarchy', href: 'hierarchy.html' },
     { key: 'tasks', label: 'Tasks and Workflows', href: 'tasks.html' },
   ] },
@@ -93,8 +94,92 @@ async function updateLiveCounts() {
   try { const runtime = await api('/api/agents/runtime'); setCount('agents', countRunning(runtime)); } catch (e) { showUnknown('agents'); }
   try { const waiting = await api('/api/tasks?status=waiting_human'); setCount('tasks', countItems(waiting)); } catch (e) { showUnknown('tasks'); }
 }
+const AGENT_SESSION_KEY = 'radar-agent-session-id';
+function installAgentDrawer(activeKey) {
+  if (activeKey === 'agent' || document.getElementById('askAgentBtn')) return;
+  let sessionId = null;
+  let loaded = false;
+  let busy = false;
+  const log = h('div', { style: { flex: '1', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '14px' } });
+  const input = h('textarea', { rows: '2', placeholder: 'Ask the agent...' });
+  input.style.flex = '1';
+  const sendBtn = h('button', { class: 'btn btn-sm', onclick: function () { send(); } }, 'Send');
+  const panel = h('div', { id: 'askAgentPanel', style: { position: 'fixed', right: '20px', bottom: '76px', width: 'min(380px, calc(100vw - 32px))', height: 'min(560px, calc(100vh - 110px))', display: 'none', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', boxShadow: '0 12px 32px rgba(0,0,0,0.25)', zIndex: '60', overflow: 'hidden' } });
+  const closeBtn = h('button', { class: 'btn btn-sm btn-outline', onclick: function () { panel.style.display = 'none'; } }, 'Close');
+  const header = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 14px', borderBottom: '1px solid var(--border)' } }, h('span', { style: { fontWeight: '600', flex: '1' } }, 'Ask agent'), h('a', { href: 'agent.html', style: { fontSize: '13px' } }, 'Full page'), closeBtn);
+  const footer = h('div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-end', padding: '12px 14px', borderTop: '1px solid var(--border)' } }, input, sendBtn);
+  panel.appendChild(header);
+  panel.appendChild(log);
+  panel.appendChild(footer);
+  const toggle = h('button', { id: 'askAgentBtn', class: 'btn', style: { position: 'fixed', right: '20px', bottom: '20px', zIndex: '60', height: '40px', borderRadius: '999px', boxShadow: '0 8px 24px rgba(0,0,0,0.25)' }, onclick: function () { togglePanel(); } }, 'Ask agent');
+  document.body.appendChild(panel);
+  document.body.appendChild(toggle);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  function bubble(role, text) {
+    const mine = role === 'user';
+    const el = h('div', { style: { alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: '8px 12px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: mine ? 'var(--primary)' : 'var(--surface-2)', color: mine ? 'var(--primary-foreground)' : 'var(--foreground)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '14px' } }, text || '');
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    return el;
+  }
+  function toolNote(name) { log.appendChild(h('div', { class: 'empty-text' }, 'Tool: ' + name)); log.scrollTop = log.scrollHeight; }
+  function render(messages) {
+    log.replaceChildren();
+    const visible = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant' || m.role === 'tool'); });
+    if (!visible.length) { log.appendChild(h('p', { class: 'empty-text' }, 'Ask about ranked opportunities, research, or proposal drafts.')); return; }
+    visible.forEach(function (m) {
+      if (m.role === 'tool') { toolNote(m.tool_name || 'tool'); return; }
+      bubble(m.role, m.content || '');
+      (m.tool_calls || []).forEach(function (c) { if (c && c.name) toolNote(c.name); });
+    });
+  }
+  async function ensureSession() {
+    if (sessionId) return sessionId;
+    const saved = window.localStorage.getItem(AGENT_SESSION_KEY);
+    if (saved) {
+      try {
+        const session = await api('/api/agent/sessions/' + encodeURIComponent(saved));
+        sessionId = session.id || saved;
+        if (!loaded) { render(session.messages); loaded = true; }
+        return sessionId;
+      } catch (e) { window.localStorage.removeItem(AGENT_SESSION_KEY); }
+    }
+    const created = await api('/api/agent/sessions', { method: 'POST', body: {} });
+    sessionId = created.id;
+    window.localStorage.setItem(AGENT_SESSION_KEY, sessionId);
+    if (!loaded) { render(created.messages); loaded = true; }
+    return sessionId;
+  }
+  async function togglePanel() {
+    const open = panel.style.display !== 'none';
+    panel.style.display = open ? 'none' : 'flex';
+    if (!open) {
+      try { await ensureSession(); } catch (e) { bubble('assistant', e.message || String(e)); }
+      input.focus();
+    }
+  }
+  async function send() {
+    const text = input.value.trim();
+    if (!text || busy) return;
+    busy = true;
+    sendBtn.disabled = true;
+    input.value = '';
+    try {
+      const id = await ensureSession();
+      bubble('user', text);
+      const pending = bubble('assistant', 'Thinking...');
+      const result = await api('/api/agent/sessions/' + encodeURIComponent(id) + '/messages', { method: 'POST', body: { content: text } });
+      pending.remove();
+      (result.tool_calls || []).forEach(function (c) { if (c && c.name) toolNote(c.name); });
+      bubble('assistant', result.text || (result.message && result.message.content) || '');
+    } catch (e) { bubble('assistant', e.message || String(e)); }
+    busy = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
 function navLink(item, activeKey) {
-  const link = h('a', { class: 'nav-link' + (item.key === activeKey ? ' active' : ''), href: item.href }, h('img', { src: 'assets/icons/' + item.key + '.svg', alt: '', class: 'nav-icon' }), h('span', {}, item.label));
+  const link = h('a', { class: 'nav-link' + (item.key === activeKey ? ' active' : ''), href: item.href }, h('img', { src: 'assets/icons/' + (item.icon || item.key) + '.svg', alt: '', class: 'nav-icon' }), h('span', {}, item.label));
   const dot = h('span', { class: 'live-dot', style: { display: 'none', marginLeft: 'auto' } });
   const count = h('span', { class: 'nav-count', style: { display: 'none', marginLeft: '0' } });
   link.appendChild(dot);
@@ -143,6 +228,7 @@ export function mount(pageTitle, activeKey, opts = {}) {
   document.body.appendChild(shell);
   updateLiveCounts();
   window.setInterval(updateLiveCounts, 10000);
+  installAgentDrawer(activeKey);
   return main;
 }
 export function table(columns, rows) {
