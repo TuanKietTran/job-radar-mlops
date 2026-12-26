@@ -1,4 +1,4 @@
-'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Python port of the model-proxy client (see index.ts in the TS source).
 

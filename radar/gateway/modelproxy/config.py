@@ -1,4 +1,4 @@
-'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Config for the model-proxy client. Radar contract (COMMON.md):
 - If MODEL_BASE_URL and MODEL_API_KEY are both set, use them and read

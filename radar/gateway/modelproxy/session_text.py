@@ -1,4 +1,4 @@
-'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Pure helpers for the model-proxy provider: Model keeps the conversation
 server-side per session_id and the proxy forwards only the last user

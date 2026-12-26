@@ -1,4 +1,4 @@
-'''Ported from model-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from model-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Facade for session.ts: re-exports the public names of the session
 submodules (.session_text, .session_tracker, .session_rearm) so callers
