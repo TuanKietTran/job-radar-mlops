@@ -49,4 +49,4 @@ Or as a standalone file:
 
 ## Notes for the later Penpot pass
 
-These SVGs are the source of truth for the Penpot icon pass. Keep one stroke width and one family; add a new icon by copying the nearest one and changing only its paths, then add its symbol to sprite.svg and a line here. Do not edit pages to adopt the sprite; muse-web1 and muse-web2 may do that later.
+These SVGs are the source of truth for the Penpot icon pass. Keep one stroke width and one family; add a new icon by copying the nearest one and changing only its paths, then add its symbol to sprite.svg and a line here. Do not edit pages to adopt the sprite; model-web1 and model-web2 may do that later.

@@ -7,7 +7,7 @@ from radar.agents import store
 from radar.agents.api import router, tasks_router
 from radar.db import get_conn
 def _agent(conn, role='worker', parent_id=None):
-    return store.create_agent(conn, role, skills=['python'], model='muse', parent_id=parent_id, meta={'team': 'a'})
+    return store.create_agent(conn, role, skills=['python'], model='model', parent_id=parent_id, meta={'team': 'a'})
 def _task(conn, title='t', **kw):
     return store.create_task(conn, title, skill='code', input={'x': 1}, **kw)
 def _api_client(conn):

@@ -60,7 +60,7 @@ async function load() {
     var c = await api('/api/gateway/config');
     cfg.body.replaceChildren();
     var dl = h('dl', { class: 'dl' });
-    var pairs = [['Provider', showValue(c.provider || c.llm_provider)], ['Model', showValue(c.model || c.muse_model)], ['Transport', showValue(c.transport)], ['Base URL', showValue(c.base_url || c.muse_base_url)], ['API key set', (c.key_set === true || c.api_key_set === true || c.has_key === true) ? 'yes' : 'no'], ['Timeout seconds', showValue(c.timeout_seconds || c.muse_timeout_seconds)], ['Allow fallback', c.allow_fallback === true ? 'yes' : 'no']];
+    var pairs = [['Provider', showValue(c.provider || c.llm_provider)], ['Model', showValue(c.model || c.model_name)], ['Transport', showValue(c.transport)], ['Base URL', showValue(c.base_url || c.model_base_url)], ['API key set', (c.key_set === true || c.api_key_set === true || c.has_key === true) ? 'yes' : 'no'], ['Timeout seconds', showValue(c.timeout_seconds || c.model_timeout_seconds)], ['Allow fallback', c.allow_fallback === true ? 'yes' : 'no']];
     pairs.forEach(function (pair) { dl.appendChild(h('dt', {}, pair[0])); dl.appendChild(h('dd', {}, pair[1])); });
     cfg.body.appendChild(dl);
     cfg.body.appendChild(h('div', { class: 'notice' }, 'The proxy client keeps a server-side session per conversation and recovers from protocol drift; the fallback sends plain OpenAI-style requests.'));

@@ -1,4 +1,4 @@
-'''Muse session transport and OpenAI-compatible chat completions.'''
+'''Model session transport and OpenAI-compatible chat completions.'''
 from __future__ import annotations
 
 import json
@@ -25,14 +25,14 @@ def _error_message(status: int, body: str) -> str:
                 detail = err.get('message')
             detail = detail or parsed.get('message') or parsed.get('detail')
         if isinstance(detail, str) and detail:
-            return f'muse-proxy {status}: {detail}'
+            return f'model-proxy {status}: {detail}'
     except (ValueError, TypeError):
         pass
-    return f'muse-proxy {status}: {body[:300] or "empty response"}'
+    return f'model-proxy {status}: {body[:300] or "empty response"}'
 
 
 def _normalize_messages(messages: list, *, session: bool = False) -> list:
-    """Preserve tool call IDs/results, translating only for Muse's text protocol."""
+    """Preserve tool call IDs/results, translating only for Model's text protocol."""
     normalized = []
     names = {}
     for item in messages:
@@ -66,10 +66,10 @@ def _normalize_messages(messages: list, *, session: bool = False) -> list:
     return normalized
 
 
-class MuseProvider:
-    '''Muse via the OpenAI-compatible muse-proxy ``/chat/completions``.'''
+class ModelProvider:
+    '''Model via the OpenAI-compatible model-proxy ``/chat/completions``.'''
 
-    name = 'muse'
+    name = 'model'
     supports_sessions = True
 
     def __init__(self, settings: Any = None, client: httpx.Client | None = None, transport: Any = None, proxy_client: Any = None) -> None:
@@ -78,37 +78,37 @@ class MuseProvider:
         self.session_id: str | None = None
         self.last_recoveries: list = []
         self._stream_local = threading.local()
-        self.transport_kind = os.environ.get('MUSE_TRANSPORT', 'session').strip().lower()
+        self.transport_kind = os.environ.get('MODEL_TRANSPORT', 'session').strip().lower()
         if self.transport_kind not in {'session', 'openai'}:
-            raise GatewayError('MUSE_TRANSPORT must be session or openai')
-        self.timeout = float(setting(settings, 'muse_timeout_seconds', 'MUSE_TIMEOUT_SECONDS', default=120))
-        self.default_model = setting(settings, 'muse_model', 'MUSE_MODEL', default='muse')
-        self.base_url = setting(settings, 'muse_base_url', 'MUSE_BASE_URL') or os.getenv('MUSE_BASE_URL')
-        self.api_key = setting(settings, 'muse_api_key', 'MUSE_API_KEY') or os.getenv('MUSE_API_KEY')
+            raise GatewayError('MODEL_TRANSPORT must be session or openai')
+        self.timeout = float(setting(settings, 'model_timeout_seconds', 'MODEL_TIMEOUT_SECONDS', default=120))
+        self.default_model = setting(settings, 'model_name', 'MODEL_NAME', default='model')
+        self.base_url = setting(settings, 'model_base_url', 'MODEL_BASE_URL') or os.getenv('MODEL_BASE_URL')
+        self.api_key = setting(settings, 'model_api_key', 'MODEL_API_KEY') or os.getenv('MODEL_API_KEY')
         self._client = client
         if client is None and proxy_client is None:
-            if self.transport_kind == 'session' and (os.getenv('MUSE_PROXY_CONFIG') or (self.base_url and self.api_key)):
-                from .museproxy.client import MuseProxyClient
-                from .museproxy.config import load_config, MuseConfigError
+            if self.transport_kind == 'session' and (os.getenv('MODEL_PROXY_CONFIG') or (self.base_url and self.api_key)):
+                from .modelproxy.client import ModelProxyClient
+                from .modelproxy.config import load_config, ModelConfigError
 
                 env = dict(os.environ)
                 if self.base_url:
-                    env['MUSE_BASE_URL'] = self.base_url
+                    env['MODEL_BASE_URL'] = self.base_url
                 if self.api_key:
-                    env['MUSE_API_KEY'] = self.api_key
+                    env['MODEL_API_KEY'] = self.api_key
                 try:
                     config = load_config(env)
-                except MuseConfigError as exc:
+                except ModelConfigError as exc:
                     raise GatewayError(str(exc)) from exc
-                self.proxy_client = MuseProxyClient(config, http=httpx.Client(timeout=self.timeout, transport=transport))
+                self.proxy_client = ModelProxyClient(config, http=httpx.Client(timeout=self.timeout, transport=transport))
             elif self.base_url:
                 if not self.api_key:
-                    raise GatewayError('MUSE_API_KEY is required with MUSE_BASE_URL')
+                    raise GatewayError('MODEL_API_KEY is required with MODEL_BASE_URL')
                 self._client = httpx.Client(base_url=self.base_url.rstrip('/') + '/', timeout=self.timeout, transport=transport, headers={'Authorization': 'Bearer ' + str(self.api_key)} if self.api_key else {})
 
     def _proxy_client(self):
         if self.proxy_client is None and self._client is None:
-            raise GatewayError('Set MUSE_BASE_URL and MUSE_API_KEY or MUSE_PROXY_CONFIG to configure Muse.')
+            raise GatewayError('Set MODEL_BASE_URL and MODEL_API_KEY or MODEL_PROXY_CONFIG to configure Model.')
         return self.proxy_client
 
     @staticmethod
@@ -140,7 +140,7 @@ class MuseProvider:
         return calls
 
     def _complete_via_proxy(self, messages: list, *, model: str | None, json_schema: dict | None, tools: list | None, conversation_id: str | None, timeout: float | None) -> Completion | None:
-        '''One turn through MuseProxyClient.chat, or None to fall back.'''
+        '''One turn through ModelProxyClient.chat, or None to fall back.'''
         proxy = self._proxy_client()
         if proxy is None:
             return None
@@ -152,7 +152,7 @@ class MuseProvider:
         except GatewayError:
             raise
         except Exception as exc:
-            raise GatewayError(f'muse-proxy chat failed: {exc}') from exc
+            raise GatewayError(f'model-proxy chat failed: {exc}') from exc
         text = self._field(result, 'text') or ''
         session_id = self._field(result, 'session_id')
         if session_id:
@@ -190,7 +190,7 @@ class MuseProvider:
                 if attempt < MAX_ATTEMPTS - 1:
                     time.sleep(0.5 * (2 ** attempt))
                     continue
-                raise GatewayError(f'muse request failed: {exc}') from exc
+                raise GatewayError(f'model request failed: {exc}') from exc
             if response.status_code in RETRY_STATUSES and attempt < MAX_ATTEMPTS - 1:
                 retry_after = response.headers.get('Retry-After')
                 try:
@@ -204,8 +204,8 @@ class MuseProvider:
             try:
                 return response.json()
             except ValueError as exc:
-                raise GatewayError('muse returned a non-JSON response') from exc
-        raise GatewayError(f'muse request failed: {last_error}')
+                raise GatewayError('model returned a non-JSON response') from exc
+        raise GatewayError(f'model request failed: {last_error}')
 
     @staticmethod
     def _parse_response(body: dict) -> tuple[str, list, dict]:
@@ -277,14 +277,14 @@ class MuseProvider:
                     if chunk.get('usage'):
                         self._stream_local.usage = {key: (int(chunk['usage'][key]) if chunk['usage'].get(key) is not None else None) for key in ('prompt_tokens', 'completion_tokens')}
                     if chunk.get('error'):
-                        raise GatewayError('muse returned an error during streaming')
+                        raise GatewayError('model returned an error during streaming')
                     choices = chunk.get('choices') or []
                     delta = choices[0].get('delta', {}) if choices else {}
                     content = delta.get('content')
                     if content:
                         yield content
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise GatewayError(f'muse stream failed: {exc}') from exc
+            raise GatewayError(f'model stream failed: {exc}') from exc
 
     def stream_usage(self) -> dict:
         """Reported OpenAI SSE usage; zero when the session transport omits it."""

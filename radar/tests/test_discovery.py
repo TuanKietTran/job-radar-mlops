@@ -1,5 +1,5 @@
 '''Discovery suite: opportunities model, normalize, store, api.
-Folded from test_opportunities.py (muse-opps, FREE in round 1).
+Folded from test_opportunities.py (model-opps, FREE in round 1).
 Pending sources: test_connectors.py, test_sources.py (authors live).
 '''
 

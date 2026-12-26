@@ -26,18 +26,18 @@ class TestBody(BaseModel):
 def _resolved_config(settings):
     '''Return (base_url, api_key_set, config_source) for the config endpoint.
 
-    Env wins only when both MUSE_BASE_URL and MUSE_API_KEY are set.
-    Otherwise resolve through radar.gateway.museproxy.config, which
-    reads only MUSE_PROXY_CONFIG; a missing or unusable file (or no
+    Env wins only when both MODEL_BASE_URL and MODEL_API_KEY are set.
+    Otherwise resolve through radar.gateway.modelproxy.config, which
+    reads only MODEL_PROXY_CONFIG; a missing or unusable file (or no
     env/file config at all) reports no usable config. The key itself
     is never returned or logged here.'''
-    if settings.muse_base_url and settings.muse_api_key:
-        return settings.muse_base_url, True, 'env'
+    if settings.model_base_url and settings.model_api_key:
+        return settings.model_base_url, True, 'env'
     try:
-        from .museproxy.config import MuseConfigError, load_config
+        from .modelproxy.config import ModelConfigError, load_config
         config = load_config()
-    except MuseConfigError:
-        return settings.muse_base_url, False, 'env' if settings.muse_base_url else 'none'
+    except ModelConfigError:
+        return settings.model_base_url, False, 'env' if settings.model_base_url else 'none'
     return config.base_url, True, 'file'
 
 
@@ -45,12 +45,12 @@ def _resolved_config(settings):
 def gateway_config():
     settings = load_settings()
     base_url, api_key_set, config_source = _resolved_config(settings)
-    transport = 'mock' if settings.llm_provider == 'mock' else (os.environ.get('MUSE_TRANSPORT', 'session') if api_key_set else 'unconfigured')
-    return {'provider': settings.llm_provider, 'model': settings.muse_model, 'base_url': base_url,
+    transport = 'mock' if settings.llm_provider == 'mock' else (os.environ.get('MODEL_TRANSPORT', 'session') if api_key_set else 'unconfigured')
+    return {'provider': settings.llm_provider, 'model': settings.model_name, 'base_url': base_url,
             'api_key_set': api_key_set, 'config_source': config_source,
-            'timeout_seconds': settings.muse_timeout_seconds, 'allow_fallback': settings.llm_allow_fallback,
+            'timeout_seconds': settings.model_timeout_seconds, 'allow_fallback': settings.llm_allow_fallback,
             'transport': transport, 'structured_validation': 'local JSON Schema 2020-12',
-            'streaming': 'buffered completed Muse messages' if transport == 'session' else 'text deltas',
+            'streaming': 'buffered completed Model messages' if transport == 'session' else 'text deltas',
             'token_usage': 'not reported by session transport' if transport == 'session' else 'provider reported (mock estimates offline)'}
 
 

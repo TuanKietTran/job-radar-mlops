@@ -54,7 +54,7 @@ The 25 nodes below are retained as historical only and are superseded by the Fin
 5. tests/test_intelligence.py::test_profile_facts_and_verified_portfolio
 6. tests/test_matching.py::test_rank_persists_matches
 7. tests/test_gateway_release.py::test_schema_is_validated_locally_for_every_provider
-8. tests/test_gateway_release.py::test_session_tool_results_are_translated_to_muse_output
+8. tests/test_gateway_release.py::test_session_tool_results_are_translated_to_model_output
 9. tests/test_gateway_release.py::test_stream_failure_after_output_never_appends_fallback
 10. tests/test_release_workflows.py::test_approved_snapshot_keeps_reviewed_version
 11. tests/test_release_workflows.py::test_destination_change_invalidates_existing_approval

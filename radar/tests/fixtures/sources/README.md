@@ -1,4 +1,4 @@
-# Recorded fixtures for muse-sources adapters
+# Recorded fixtures for model-sources adapters
 
 These fixtures are hand-written, recorded samples for offline tests only.
 All organizations, people, budgets, and URLs are fictional

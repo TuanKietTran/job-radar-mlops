@@ -79,7 +79,7 @@ def frame_b():
     c = shell('MLOps', 'MLOps', subtitle='Model versions and training data')
     panel(c, 280, 96, 1128, 64, title=None)
     c.text(312, 124, 'Synthetic training data. Not evidence of real-world performance', size=13, fill=c.c['secondary'])
-    c.text(1376, 124, 'Provider Muse · Model muse', size=12, fill=c.c['muted'], mono=True, anchor='end')
+    c.text(1376, 124, 'Provider Model · Model model', size=12, fill=c.c['muted'], mono=True, anchor='end')
     cards = [
         (280, 'Match v1', 'done', [('Precision', '0.81'), ('Recall', '0.74'), ('AUC', '0.88'), ('Rows', '12,400 synthetic'), ('Trained', '2026-11-28'), ('Deployed', '2026-12-02')]),
         (664, 'Ranking v1', 'done', [('NDCG', '0.79'), ('Precision at 10', '0.68'), ('Latency', '41 ms'), ('Rows', '9,800 synthetic'), ('Trained', '2026-11-30'), ('Deployed', '2026-12-03')]),

@@ -8,9 +8,9 @@ import pytest
 
 from radar.config import Settings
 from radar.db import dumps
-from radar.gateway import Completion, Gateway, GatewayError, MuseProvider
-from radar.gateway.museproxy.client import MuseProxyClient
-from radar.gateway.museproxy.config import MuseConfig
+from radar.gateway import Completion, Gateway, GatewayError, ModelProvider
+from radar.gateway.modelproxy.client import ModelProxyClient
+from radar.gateway.modelproxy.config import ModelConfig
 from radar.gateway.traces import get_trace, list_traces
 
 SCHEMA = {'type': 'object', 'properties': {'count': {'type': 'integer'}},
@@ -22,7 +22,7 @@ def test_failed_inference_is_traced_without_credentials(conn):
         name = 'recorded'
         def complete(self, *args, **kwargs):
             raise GatewayError('token=fixture-private Bearer abc123')
-    gateway = Gateway(Down(), {'muse_api_key': 'fixture-private'})
+    gateway = Gateway(Down(), {'model_api_key': 'fixture-private'})
     with pytest.raises(GatewayError):
         gateway.complete([{'role': 'user', 'content': 'hi'}], conn=conn)
     trace = list_traces(conn)[0]
@@ -99,7 +99,7 @@ def test_openai_path_and_tool_metadata_are_preserved():
         return httpx.Response(200, json={'model': 'recorded', 'choices': [
             {'message': {'content': 'ok'}}]})
     client = httpx.Client(base_url='https://models.example/v1/', transport=httpx.MockTransport(handler))
-    provider = MuseProvider(client=client)
+    provider = ModelProvider(client=client)
     messages = [
         {'role': 'user', 'content': 'inspect'},
         {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'call-1',
@@ -114,13 +114,13 @@ def test_openai_path_and_tool_metadata_are_preserved():
     client.close()
 
 
-def test_session_tool_results_are_translated_to_muse_output():
+def test_session_tool_results_are_translated_to_model_output():
     class RecordedProxy:
         def chat(self, messages, **kwargs):
             self.messages = messages
             return {'text': 'ok'}
     proxy = RecordedProxy()
-    provider = MuseProvider(proxy_client=proxy)
+    provider = ModelProvider(proxy_client=proxy)
     provider.complete([
         {'role': 'user', 'content': 'inspect'},
         {'role': 'assistant', 'tool_calls': [{'id': 'call-1', 'function':
@@ -139,7 +139,7 @@ def test_reported_sse_usage_reaches_trace(conn):
         body = ''.join('data: ' + json.dumps(c) + '\n\n' for c in chunks) + 'data: [DONE]\n\n'
         return httpx.Response(200, text=body)
     with httpx.Client(base_url='https://models.example/v1/', transport=httpx.MockTransport(handler)) as client:
-        text = ''.join(Gateway(MuseProvider(client=client)).stream([], conn=conn))
+        text = ''.join(Gateway(ModelProvider(client=client)).stream([], conn=conn))
     assert text == 'hello'
     trace = list_traces(conn)[0]
     assert (trace['tokens_in'], trace['tokens_out']) == (21, 8)
@@ -152,9 +152,9 @@ def test_session_transport_retries_rate_limit_and_respects_retry_after():
         if len(calls) == 1:
             return httpx.Response(429, text='rate limited', headers={'Retry-After': '2'})
         return httpx.Response(200, text='data: ' + json.dumps({
-            'muse_proxy': {'kind': 'reply'}, 'choices': [{'delta': {'content': 'ok'}}]}) + '\n\n')
+            'model_proxy': {'kind': 'reply'}, 'choices': [{'delta': {'content': 'ok'}}]}) + '\n\n')
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
-        client = MuseProxyClient(MuseConfig('https://muse.example/v1', 'test-key', min_gap_ms=0),
+        client = ModelProxyClient(ModelConfig('https://model.example/v1', 'test-key', min_gap_ms=0),
                                  http=http, sleep=sleeps.append)
         assert client.ask('radar-recorded', 'hello', timeout=5) == ['ok']
     assert len(calls) == 2 and sleeps == [2000.0]

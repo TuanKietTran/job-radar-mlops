@@ -63,7 +63,7 @@ def shell(title, active, subtitle='', theme='dark', actions=()):
         icon(c, slug, 24, y + 8, size=16, color=accent if is_active else secondary)
         c.text(48, y + 22, label, size=14, fill=text_c if is_active else secondary, weight=500 if is_active else 400)
     c.circle(28, H - 36, 4, fill=good)
-    c.text(40, H - 32, 'Muse · connected', size=12, fill=muted, mono=True)
+    c.text(40, H - 32, 'Model · connected', size=12, fill=muted, mono=True)
     c.line(248, 64, W, 64, color=border, sw=1)
     c.text(X0, 40, title, size=20, fill=text_c, weight=500)
     if subtitle:
@@ -71,13 +71,13 @@ def shell(title, active, subtitle='', theme='dark', actions=()):
     if actions:
         widths = []
         for a in actions:
-            lab, kind = _action_parts(a)
-            widths.append(_button_width(lab))
+            label, kind = _action_parts(a)
+            widths.append(_button_width(label))
         total = sum(widths) + 12 * (len(actions) - 1)
         x = W - 32 - total
         for a, w in zip(actions, widths):
-            lab, kind = _action_parts(a)
-            button(c, x, 16, lab, kind=kind, w=w)
+            label, kind = _action_parts(a)
+            button(c, x, 16, label, kind=kind, w=w)
             x = x + w + 12
     return c
 
@@ -202,8 +202,8 @@ def range_ring(c, cx, cy, score, min_score=70, r=8):
     if score >= 100:
         c.circle(cx, cy, r, fill='none', stroke=col, sw=2)
         return
-    a0 = -math.pi / 2
-    a1 = a0 + score / 100 * 2 * math.pi
+    a0 = -(math.tau / 2) / 2
+    a1 = a0 + score / 100 * 2 * (math.tau / 2)
     x1 = cx + r * math.cos(a0)
     y1 = cy + r * math.sin(a0)
     x2 = cx + r * math.cos(a1)

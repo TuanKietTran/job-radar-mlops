@@ -121,12 +121,12 @@ def _valid_model(value: Any) -> str | None:
 def route(role: str, conn: Any = None, settings: Any = None) -> str:
     '''Model for a role, from settings_kv key ``gateway.routes`` JSON.
 
-    Falls back to MUSE_MODEL (default ``muse``) when no route is stored
+    Falls back to MODEL_NAME (default ``model``) when no route is stored
     or no connection is available. A malformed route value (non-string,
     empty or whitespace-only) is ignored, never coerced to a model name;
     the next fallback in the chain is used instead.
     '''
-    default = _valid_model(setting(settings, 'muse_model', 'MUSE_MODEL', default='muse')) or 'muse'
+    default = _valid_model(setting(settings, 'model_name', 'MODEL_NAME', default='model')) or 'model'
     if conn is None:
         return default
     try:
@@ -157,7 +157,7 @@ class Gateway:
     def __init__(self, provider: Any, settings: Any = None) -> None:
         self.provider = provider
         self.settings = settings
-        self.default_model = setting(settings, 'muse_model', 'MUSE_MODEL', default='muse')
+        self.default_model = setting(settings, 'model_name', 'MODEL_NAME', default='model')
         fallback = setting(settings, 'llm_allow_fallback', 'LLM_ALLOW_FALLBACK', default=False)
         self.allow_fallback = fallback is True or str(fallback).lower() in ('1', 'true', 'yes')
 
@@ -183,7 +183,7 @@ class Gateway:
             tokens_in=usage.get('prompt_tokens') or 0, tokens_out=usage.get('completion_tokens') or 0,
             cost=cost if cost is not None else 0.0, usage_available=usage_available, usage_source=usage_source,
             cost_available=cost is not None, latency_ms=int((time.monotonic() - started) * 1000), status=status,
-            error=redact_secrets(error, [setting(self.settings, 'muse_api_key', 'MUSE_API_KEY')]) if error else None,
+            error=redact_secrets(error, [setting(self.settings, 'model_api_key', 'MODEL_API_KEY')]) if error else None,
         )
         if completion is not None:
             completion.cost, completion.trace_id = cost, trace_id
@@ -271,7 +271,7 @@ class Gateway:
             status, error = 'error', str(exc)
             raise
         finally:
-            # Muse's session protocol does not report token usage. Unknown usage
+            # Model's session protocol does not report token usage. Unknown usage
             # is None, never a guessed word count or a measured zero.
             usage_fn = getattr(provider, 'stream_usage', None)
             usage = usage_fn() if callable(usage_fn) else {'prompt_tokens': None, 'completion_tokens': None}
@@ -283,15 +283,15 @@ class Gateway:
 
 
 def get_gateway(settings: Any = None) -> Gateway:
-    '''Build the Gateway for LLM_PROVIDER (``muse`` or ``mock``).'''
+    '''Build the Gateway for LLM_PROVIDER (``model`` or ``mock``).'''
     if settings is None:
         from radar.config import load_settings
         settings = load_settings()
-    provider_name = str(setting(settings, 'llm_provider', 'LLM_PROVIDER', default='muse')).lower()
+    provider_name = str(setting(settings, 'llm_provider', 'LLM_PROVIDER', default='model')).lower()
     if provider_name == 'mock':
         from .mock import MockProvider
         return Gateway(MockProvider(), settings=settings)
-    if provider_name == 'muse':
-        from .muse import MuseProvider
-        return Gateway(MuseProvider(settings=settings), settings=settings)
+    if provider_name == 'model':
+        from .model import ModelProvider
+        return Gateway(ModelProvider(settings=settings), settings=settings)
     raise GatewayError(f'unknown LLM_PROVIDER: {provider_name}')

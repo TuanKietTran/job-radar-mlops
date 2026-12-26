@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 try:
     from radar.db import get_conn
-except ImportError:  # pragma: no cover - radar.db lands with muse-core
+except ImportError:  # pragma: no cover - radar.db lands with model-core
     def get_conn():
         raise RuntimeError('radar.db not available')
 

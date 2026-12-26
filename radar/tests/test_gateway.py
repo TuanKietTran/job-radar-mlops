@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from radar.config import Settings
 from radar.db import dumps
-from radar.gateway import Gateway, GatewayError, MockProvider, MuseProvider, get_gateway, register_prompt, render, route
+from radar.gateway import Gateway, GatewayError, MockProvider, ModelProvider, get_gateway, register_prompt, render, route
 from radar.gateway.api import router as gateway_router
 from radar.gateway.base import extract_json
 from radar.gateway.traces import cost_for_model, get_prices, get_trace, list_traces, record_trace, set_prices
@@ -24,24 +24,24 @@ def _clear_mock():
 
 
 def _mock_settings(**overrides):
-    base = {'llm_provider': 'mock', 'muse_model': 'muse', 'muse_timeout_seconds': 5}
+    base = {'llm_provider': 'mock', 'model_name': 'model', 'model_timeout_seconds': 5}
     base.update(overrides)
     return Settings(**base)
 
 
-def _muse_body(text='hello', model='muse', tool_calls=None):
+def _model_body(text='hello', model='model', tool_calls=None):
     message = {'role': 'assistant', 'content': text}
     if tool_calls is not None:
         message['tool_calls'] = tool_calls
     return {'id': 'chatcmpl-1', 'model': model, 'choices': [{'message': message, 'finish_reason': 'stop'}], 'usage': {'prompt_tokens': 10, 'completion_tokens': 4}}
 
 
-def _muse_provider(handler, **overrides):
+def _model_provider(handler, **overrides):
     transport = httpx.MockTransport(handler)
     client = httpx.Client(transport=transport, base_url='http://test/v1')
-    settings = Settings(llm_provider='muse', muse_model='muse', muse_timeout_seconds=5, muse_base_url='http://test/v1', muse_api_key='test-key')
+    settings = Settings(llm_provider='model', model_name='model', model_timeout_seconds=5, model_base_url='http://test/v1', model_api_key='test-key')
     settings.__dict__.update(overrides)
-    return MuseProvider(settings=settings, client=client)
+    return ModelProvider(settings=settings, client=client)
 
 
 def test_mock_registered_string_response():
@@ -112,15 +112,15 @@ def test_cost_default_zero_and_priced():
 
 
 def test_cost_for_model_with_prices(conn):
-    assert cost_for_model(conn, 'muse', {'prompt_tokens': 100, 'completion_tokens': 100}) == 0.0
-    set_prices(conn, {'muse': {'input_per_1k': 1.0, 'output_per_1k': 2.0}, 'mock': 0.001})
-    assert get_prices(conn)['muse']['input_per_1k'] == 1.0
-    assert cost_for_model(conn, 'muse', {'prompt_tokens': 1000, 'completion_tokens': 500}) == 2.0
+    assert cost_for_model(conn, 'model', {'prompt_tokens': 100, 'completion_tokens': 100}) == 0.0
+    set_prices(conn, {'model': {'input_per_1k': 1.0, 'output_per_1k': 2.0}, 'mock': 0.001})
+    assert get_prices(conn)['model']['input_per_1k'] == 1.0
+    assert cost_for_model(conn, 'model', {'prompt_tokens': 1000, 'completion_tokens': 500}) == 2.0
     assert cost_for_model(conn, 'mock', {'prompt_tokens': 50, 'completion_tokens': 50}) == pytest.approx(0.1)
 
 
 def test_record_trace_direct(conn):
-    trace_id = record_trace(conn, provider='muse', model='muse', response='hi', tokens_in=3, tokens_out=1, status='error', error='boom')
+    trace_id = record_trace(conn, provider='model', model='model', response='hi', tokens_in=3, tokens_out=1, status='error', error='boom')
     trace = get_trace(conn, trace_id)
     assert trace['status'] == 'error'
     assert trace['error'] == 'boom'
@@ -152,11 +152,11 @@ def test_prompts_list_template_and_errors():
 
 def test_route_default_and_stored(conn):
     settings = _mock_settings()
-    assert route('draft', conn=conn, settings=settings) == 'muse'
-    conn.execute('INSERT INTO settings_kv (key, value) VALUES (?, ?)', ('gateway.routes', dumps({'draft': 'mock', 'default': 'muse'})))
+    assert route('draft', conn=conn, settings=settings) == 'model'
+    conn.execute('INSERT INTO settings_kv (key, value) VALUES (?, ?)', ('gateway.routes', dumps({'draft': 'mock', 'default': 'model'})))
     conn.commit()
     assert route('draft', conn=conn, settings=settings) == 'mock'
-    assert route('other', conn=conn, settings=settings) == 'muse'
+    assert route('other', conn=conn, settings=settings) == 'model'
 
 
 def test_extract_json_fenced():
@@ -165,70 +165,70 @@ def test_extract_json_fenced():
     assert extract_json('{"a": 2}') == {'a': 2}
 
 
-def test_muse_complete_success_and_response_format():
+def test_model_complete_success_and_response_format():
     seen = {}
 
     def handler(request):
         seen['body'] = json.loads(request.content)
-        return httpx.Response(200, json=_muse_body('{"title": "x"}'))
+        return httpx.Response(200, json=_model_body('{"title": "x"}'))
 
-    provider = _muse_provider(handler)
+    provider = _model_provider(handler)
     schema = {'type': 'object', 'properties': {'title': {'type': 'string'}}, 'required': ['title']}
     completion = provider.complete([{'role': 'user', 'content': 'hi'}], json_schema=schema)
     assert seen['body']['response_format']['type'] == 'json_schema'
-    assert seen['body']['model'] == 'muse'
+    assert seen['body']['model'] == 'model'
     assert completion.data == {'title': 'x'}
     assert completion.usage == {'prompt_tokens': 10, 'completion_tokens': 4}
 
 
-def test_muse_tool_calls_parsed():
+def test_model_tool_calls_parsed():
     tool_calls = [{'id': 'c1', 'type': 'function', 'function': {'name': 'search', 'arguments': '{"q": "x"}'}}]
 
     def handler(request):
-        return httpx.Response(200, json=_muse_body('', tool_calls=tool_calls))
+        return httpx.Response(200, json=_model_body('', tool_calls=tool_calls))
 
-    completion = _muse_provider(handler).complete([{'role': 'user', 'content': 'hi'}], tools=[{'name': 'search', 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}}])
+    completion = _model_provider(handler).complete([{'role': 'user', 'content': 'hi'}], tools=[{'name': 'search', 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}}])
     assert completion.tool_calls == [{'id': 'c1', 'name': 'search', 'arguments': {'q': 'x'}}]
 
 
-def test_muse_retries_429_then_succeeds():
+def test_model_retries_429_then_succeeds():
     calls = {'n': 0}
 
     def handler(request):
         calls['n'] += 1
         if calls['n'] == 1:
             return httpx.Response(429, json={'error': {'message': 'slow down'}})
-        return httpx.Response(200, json=_muse_body('ok'))
+        return httpx.Response(200, json=_model_body('ok'))
 
-    completion = _muse_provider(handler).complete([{'role': 'user', 'content': 'hi'}])
+    completion = _model_provider(handler).complete([{'role': 'user', 'content': 'hi'}])
     assert completion.text == 'ok'
     assert calls['n'] == 2
 
 
-def test_muse_500_raises_gateway_error():
+def test_model_500_raises_gateway_error():
     def handler(request):
         return httpx.Response(500, json={'error': {'message': 'server broke'}})
 
     with pytest.raises(GatewayError, match='server broke'):
-        _muse_provider(handler).complete([{'role': 'user', 'content': 'hi'}])
+        _model_provider(handler).complete([{'role': 'user', 'content': 'hi'}])
 
 
-def test_muse_stream_sse():
+def test_model_stream_sse():
     def handler(request):
         chunks = [{'choices': [{'delta': {'content': 'hel'}}]}, {'choices': [{'delta': {'content': 'lo'}}]}]
         body = ''.join('data: ' + json.dumps(c) + '\n\n' for c in chunks) + 'data: [DONE]\n\n'
         return httpx.Response(200, content=body.encode(), headers={'Content-Type': 'text/event-stream'})
 
-    text = ''.join(_muse_provider(handler).stream([{'role': 'user', 'content': 'hi'}]))
+    text = ''.join(_model_provider(handler).stream([{'role': 'user', 'content': 'hi'}]))
     assert text == 'hello'
 
 
-def test_gateway_fallback_to_mock_on_muse_failure():
+def test_gateway_fallback_to_mock_on_model_failure():
     def handler(request):
         return httpx.Response(500, json={'error': {'message': 'down'}})
 
-    provider = _muse_provider(handler)
-    settings = _mock_settings(llm_provider='muse', llm_allow_fallback=True)
+    provider = _model_provider(handler)
+    settings = _mock_settings(llm_provider='model', llm_allow_fallback=True)
     gateway = Gateway(provider, settings=settings)
     completion = gateway.complete([{'role': 'user', 'content': 'hi'}])
     assert completion.text.startswith('mock:')
@@ -238,8 +238,8 @@ def test_gateway_no_fallback_raises():
     def handler(request):
         return httpx.Response(500, json={'error': {'message': 'down'}})
 
-    provider = _muse_provider(handler)
-    settings = _mock_settings(llm_provider='muse', llm_allow_fallback=False)
+    provider = _model_provider(handler)
+    settings = _mock_settings(llm_provider='model', llm_allow_fallback=False)
     gateway = Gateway(provider, settings=settings)
     with pytest.raises(GatewayError):
         gateway.complete([{'role': 'user', 'content': 'hi'}])
@@ -259,10 +259,10 @@ def test_api_config_has_no_secrets(db_path, monkeypatch):
     assert response.status_code == 200
     data = response.json()
     assert data['provider'] == 'mock'
-    assert data['model'] == 'muse'
+    assert data['model'] == 'model'
     assert isinstance(data['api_key_set'], bool)
     assert 'api_key' not in data
-    assert 'muse_api_key' not in data
+    assert 'model_api_key' not in data
 
 
 def test_api_routes_roundtrip(db_path, monkeypatch):

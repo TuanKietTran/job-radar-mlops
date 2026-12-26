@@ -4,7 +4,7 @@ Status: current milestone, 2026-12-09. Standalone Radar. No Ruxt runtime. Dynami
 
 Update 2026-12-10: native Rune window runs offline with data unconnected; real server-side ABI is not implemented; tests paused; GitHub importer has a possible owner-title overwrite risk; real submissions are off.
 
-Current milestone 2026-12-09, live local demo verified: http://127.0.0.1:8814, PID 3214111, HTTP 200, workspace 2, own SQLite /home/shin/.local/share/project-radar/local-demo-20261209-0825.db (450560 bytes, 08:26), 4 recorded fixture opportunities, 3 mock drafts, 7 product agents (sqlite3 counts verified). Mock gateway, auth off, fixture mode on, real submissions off, loopback only; not live Muse and not a production release. Demo workflow was initially threshold-blocked; integration is fixing demo only. Native timer prh1-radar-hourly-20261209 (1 hour), H1 wake not chat. CSS graphite palette + 248px sidebar saved 08:27; geometry, fonts and Overview not complete. Runtime bound-gateway facade saved 08:33 in radar/agents/context.py; scheduler root radar/scheduler.py + CLI 08:26, fencing fixes pending; workflows future API pending. Final suite (5 cases) not run; no test executed by the principal this turn. Worker screens reporting 17 worker, 22 workflows and 8 discovery pytest runs are unauthorized, outside the final 5, and never release verification. Design source: only the local tree design/penpot/radar/ (R00-R15 SVG+PNG, renderkit.py, radarkit.py). Bourbon Penpot is not available and is not a dependency; do not open, fetch, or cite it.
+Current milestone 2026-12-09, live local demo verified: http://127.0.0.1:8814, PID 3214111, HTTP 200, workspace 2, own SQLite /home/shin/.local/share/project-radar/local-demo-20261209-0825.db (450560 bytes, 08:26), 4 recorded fixture opportunities, 3 mock drafts, 7 product agents (sqlite3 counts verified). Mock gateway, auth off, fixture mode on, real submissions off, loopback only; not live Model and not a production release. Demo workflow was initially threshold-blocked; integration is fixing demo only. Native timer prh1-radar-hourly-20261209 (1 hour), H1 wake not chat. CSS graphite palette + 248px sidebar saved 08:27; geometry, fonts and Overview not complete. Runtime bound-gateway facade saved 08:33 in radar/agents/context.py; scheduler root radar/scheduler.py + CLI 08:26, fencing fixes pending; workflows future API pending. Final suite (5 cases) not run; no test executed by the principal this turn. Worker screens reporting 17 worker, 22 workflows and 8 discovery pytest runs are unauthorized, outside the final 5, and never release verification. Design source: only the local tree design/penpot/radar/ (R00-R15 SVG+PNG, renderkit.py, radarkit.py). Bourbon Penpot is not available and is not a dependency; do not open, fetch, or cite it.
 
 ## 0. How to read this file
 
@@ -21,11 +21,11 @@ Checked by ls in this milestone, 2026-12-08.
 
 - Foundation: radar/db.py, audit.py, notify.py, config.py, auth.py, cli.py, __main__.py, pyproject.toml, requirements.txt, Dockerfile, docker-compose.yml, Makefile.
 - Migrations: 18 files, radar/migrations/0001_core.sql through 0014_profile_variants.sql, then 0021_submission_version.sql, 0022_agent_tools.sql, 0023_execution_recovery.sql, 0024_durable_scheduling.sql. Numbers 0015 to 0020 have no file; the gap is as found, not explained here.
-- Tests present, not run: 20 test files under radar/tests/ plus conftest.py, __init__.py, run_smoke.py, smoke_nodes.json and fixtures/. Files: test_agents, test_api, test_api_http, test_cli, test_core, test_discovery, test_foundation, test_gateway, test_gateway_release, test_independence, test_intelligence, test_matching, test_migration_release, test_museproxy_client, test_policy, test_release_workflows, test_security, test_standalone_packaging, test_submissions, test_workflows.
+- Tests present, not run: 20 test files under radar/tests/ plus conftest.py, __init__.py, run_smoke.py, smoke_nodes.json and fixtures/. Files: test_agents, test_api, test_api_http, test_cli, test_core, test_discovery, test_foundation, test_gateway, test_gateway_release, test_independence, test_intelligence, test_matching, test_migration_release, test_modelproxy_client, test_policy, test_release_workflows, test_security, test_standalone_packaging, test_submissions, test_workflows.
 - Web: 17 pages under radar/web/: agents, analytics, credentials, gateway, hierarchy, index, login, mlops, opportunities, opportunity, policies, profile, proposals, settings, sources, submissions, tasks. Plus radar/web/assets/app.js. ROADMAP.md says 17 pages; 17 files are present.
 - Connectors: radar/connectors/ with base, http, registry, runner, store, api, live_seed, github_budget_comments, plus adapters/: arbeitnow, file_import, github_bounties, himalayas, hn_freelance, itviec, jobicy, jobsgo, json_api, manual_url, remoteok, rss, sitemap, topdev. No vietnamworks.py adapter file exists; see section 3.
 - Matching: radar/matching/ scorer, store and related modules. Profile: radar/profile/ with cv_import and variants API. Proposals: radar/proposals/ api, engine, research, store.
-- Gateway: radar/gateway/ api, base, mock, muse, prompts, traces, plus museproxy/ with attachments, client, client_http, config, protocol, recovery, recovery_classify, session, session_rearm, session_text, session_tracker, smoke, stream.
+- Gateway: radar/gateway/ api, base, mock, model, prompts, traces, plus modelproxy/ with attachments, client, client_http, config, protocol, recovery, recovery_classify, session, session_rearm, session_text, session_tracker, smoke, stream.
 - Agents: radar/agents/ api, context, domain_skills, engineering, execution_policy, runtime, skills, store, tools. No fixed roster; agents and tasks are SQLite rows.
 - Workflows: radar/workflows/ api, autopilot, engine, pipeline, plan_api, skills. Submissions: radar/submissions/ adapters, api, apply_resolver, ats_adapter, base, email_adapter, itviec_adapter, mock_portal, playwright_adapter, service, store.
 - Credentials: radar/credentials/ store and verify. Policy: radar/policy/. Opportunities: radar/opportunities/ model, normalize, store.
@@ -38,7 +38,7 @@ Phases 0 to 10, per ROADMAP.md, updated to this milestone. Partly done unless st
 - Phase 1 Foundation: partly done. db, audit, notify, config, conftest, migration 0001 exist. Missing: a test run proving the migrated in-memory database works; testing is paused by the owner override.
 - Phase 2 Discovery: partly done. Opportunities model, normalize and store, connectors base, http, registry, runner, store, migration 0011, concrete adapters exist. Missing: live discovery sources beyond fixtures, verified in this milestone.
 - Phase 3 Profile and matching: partly done. Profile store, portfolio, verified facts, matching scorer and store exist. Missing: a test run proving rank() scores non-duplicates against the verified profile with explanations; testing paused.
-- Phase 4 Gateway and proposals: partly done. Gateway with muse and mock providers, completion and streaming, traces, migration 0006, proposal drafting exist. Missing: a real Muse proxy run verified in this milestone; only the mock provider is verified offline in earlier records.
+- Phase 4 Gateway and proposals: partly done. Gateway with model and mock providers, completion and streaming, traces, migration 0006, proposal drafting exist. Missing: a real Model proxy run verified in this milestone; only the mock provider is verified offline in earlier records.
 - Phase 5 Agents and skills: partly done. Dynamic runtime, skills, policy gate exist. Missing: a test run proving spawn, delegate, defer and checkpoint behaviour; testing paused. Lease recovery, pause and cancel fencing, approval freshness and mock challenge resume are in progress by other workers in this milestone, not claimed done here.
 - Phase 6 Workflows: partly done. Workflow engine and acquire pipeline exist. Missing: a run proving a workflow runs acquire end to end with checkpoints and leases; testing paused. The generic simulated-outcome guard (block simulated adapters from updating real win outcomes) is in progress by another worker, not claimed done here.
 - Phase 7 HTTP API: partly done. FastAPI app with one router per module plus overview, analytics, mlops, health and notifications exists. Missing: a test run proving every router is reachable; testing paused.
@@ -60,8 +60,8 @@ From SOURCES.md, checked 2026-12-08. Live counts below are from the lead brief a
 
 ## 4. Gateway, proposals and agents
 
-- Gateway providers muse and mock exist, selected by LLM_PROVIDER. Mock gives deterministic offline responses; mock behaviour is never presented as real. LLM fallback is off by default. Every model call goes through get_gateway() and is traced.
-- Museproxy client, session, stream, recovery and recovery_classify modules exist under radar/gateway/museproxy/. A smoke entry point exists (python -m radar.gateway.museproxy.smoke, one live Muse round trip, never prints the key). No live round trip is claimed in this milestone.
+- Gateway providers model and mock exist, selected by LLM_PROVIDER. Mock gives deterministic offline responses; mock behaviour is never presented as real. LLM fallback is off by default. Every model call goes through get_gateway() and is traced.
+- ModelProxy client, session, stream, recovery and recovery_classify modules exist under radar/gateway/modelproxy/. A smoke entry point exists (python -m radar.gateway.modelproxy.smoke, one live Model round trip, never prints the key). No live round trip is claimed in this milestone.
 - Proposal drafting from matched opportunities plus verified facts exists, policy-gated and versioned, with claims checked. Default policy mode DISCOVER_ONLY denies drafting; the demo switches its own in-memory DB to ASSISTED so drafts run.
 - Agent runtime claims tasks with a 300s lease, spawns and delegates children, defers blocked tasks and re-runs them when children are terminal, checkpoints state and cascades cancellation to children. Skills: discover.run, match.rank, opportunity.research, proposal.draft, acquire.fanout. acquire.fanout spawns a researcher and a proposal-writer per opportunity; the draft task depends on the research task.
 - Autopilot: radar/workflows/autopilot.py exists, runs every 300s, guarded, drafting through acquire.fanout and executing at most 3 approvals as recorded. Built, not verified in this milestone.
@@ -86,12 +86,12 @@ Session 3:
 
 Session 4, evening:
 
-- Prod pipeline run on bourbon as recorded, no person applied: 38 agent-runtime agents done, 9 proposals drafted through Muse, 9 submission attempts via ats_form: 8 failed with no submit button found (Ashby forms), 1 stopped at a challenge. 0 applications sent. Owner target: 30.
-- Muse pool for extra gadgets as recorded: pi extension accepts an endpoints list and PI_MUSE_PROXY_ENDPOINT (6 node tests pass as recorded); Radar gateway config.py accepts MUSE_PROXY_ENDPOINT; agent-toolkit/scripts/muse-pool provides list, health, pick, env and spawn-prefix, and with no endpoints list it sets nothing. Only one gadget (g1, :8766) exists; a second needs the owner to pair it. Whether a second gadget raises the 35 to 40 session ceiling is not verified.
+- Prod pipeline run on bourbon as recorded, no person applied: 38 agent-runtime agents done, 9 proposals drafted through Model, 9 submission attempts via ats_form: 8 failed with no submit button found (Ashby forms), 1 stopped at a challenge. 0 applications sent. Owner target: 30.
+- Model pool for extra gadgets as recorded: harness extension accepts an endpoints list and MODEL_PROXY_ENDPOINT (6 node tests pass as recorded); Radar gateway config.py accepts MODEL_PROXY_ENDPOINT; agent-toolkit/scripts/model-pool provides list, health, pick, env and spawn-prefix, and with no endpoints list it sets nothing. Only one gadget (g1, :8766) exists; a second needs the owner to pair it. Whether a second gadget raises the 35 to 40 session ceiling is not verified.
 - Web Submissions page as recorded: Needs your answer card using GET /api/challenges and POST /api/challenges/{id}/resolve; node --check passes as recorded; not live-tested; not deployed.
 - Rune app as recorded: proposals.rs and profile.rs written (helper-reported cargo check pass); main shell plus actions and connect view in progress.
 - In progress as recorded, no results: Ashby, Greenhouse and Lever submit fix, ITviec apply dry run, CareerLink source, Ruxt CV pull, Deploy C staging.
-- Codex is no longer used (owner, 2026-12-08); all development is pi and Muse helpers.
+- Codex is no longer used (owner, 2026-12-08); all development is harness and Model helpers.
 
 ## 7. Known gaps and blockers
 
@@ -106,7 +106,7 @@ Session 4, evening:
 ## 8. How to reproduce (source review only)
 
 - git status --short --branch; git log --oneline -10
-- ls radar/migrations/; ls radar/tests/; ls radar/web/*.html; ls radar/connectors/adapters/; ls radar/gateway/museproxy/
+- ls radar/migrations/; ls radar/tests/; ls radar/web/*.html; ls radar/connectors/adapters/; ls radar/gateway/modelproxy/
 - python -m radar demo --db :memory:
 - python -m radar serve, then GET /api/health
-- MUSE_PROXY_CONFIG=<proxy config json> python -m radar.gateway.museproxy.smoke (one live Muse round trip; never prints the key)
+- MODEL_PROXY_CONFIG=<proxy config json> python -m radar.gateway.modelproxy.smoke (one live Model round trip; never prints the key)

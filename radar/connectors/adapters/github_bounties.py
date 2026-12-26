@@ -126,7 +126,7 @@ def _parse_body_budget(body: str) -> tuple[float | None, float | None, str | Non
 
 _Q = chr(34)
 _DEFAULT_QUERIES = [
-    'label:' + _Q + '💎 Bounty' + _Q + ' state:open is:issue',
+    'label:' + _Q + '' + chr(0x1F48E) + ' Bounty' + _Q + ' state:open is:issue',
     'label:bounty state:open is:issue',
     'label:' + _Q + 'Bounty' + _Q + ' state:open is:issue',
     _Q + 'bounty' + _Q + ' in:title state:open is:issue',

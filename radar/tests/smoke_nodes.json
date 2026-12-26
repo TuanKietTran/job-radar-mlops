@@ -11,7 +11,7 @@
     "tests/test_release_runtime.py::test_agent_selected_model_and_delegation_survive_restart",
     "tests/test_release_accounting.py::test_unknown_usage_and_cost_remain_unknown",
     "tests/test_gateway_release.py::test_schema_is_validated_locally_for_every_provider",
-    "tests/test_gateway_release.py::test_session_tool_results_are_translated_to_muse_output",
+    "tests/test_gateway_release.py::test_session_tool_results_are_translated_to_model_output",
     "tests/test_gateway_release.py::test_stream_failure_after_output_never_appends_fallback",
     "tests/test_release_auth.py::test_auth_login_session_bearer_and_logout",
     "tests/test_release_auth.py::test_auth_unconfigured_fails_closed",

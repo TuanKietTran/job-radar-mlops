@@ -22,7 +22,7 @@ LIVE_SOURCES: tuple[dict[str, Any], ...] = (
     {
         'name': 'GitHub Bounties',
         'kind': 'github_bounties',
-        'config': {'query': 'label:"💎 Bounty" state:open is:issue', 'per_page': 30},
+        'config': {'query': 'label:"' + chr(0x1F48E) + ' Bounty" state:open is:issue', 'per_page': 30},
         'schedule_minutes': 60,
     },
     {
