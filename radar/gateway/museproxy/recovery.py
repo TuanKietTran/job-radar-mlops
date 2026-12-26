@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran). Recovery ladder: example_call, nudge_message, RecoveryError and run_ladder, re-exporting recovery_classify symbols. Synchronous: ask, rearm, note and sleep are plain callables, sleep taking milliseconds.'''
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran). Recovery ladder: example_call, nudge_message, RecoveryError and run_ladder, re-exporting recovery_classify symbols. Synchronous: ask, rearm, note and sleep are plain callables, sleep taking milliseconds.'''
 from __future__ import annotations
 import json, math, time
 from dataclasses import dataclass, field

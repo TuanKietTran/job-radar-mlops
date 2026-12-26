@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Request and SSE reading portions of index.ts (askMuse). POSTs
 config.base_url/chat/completions with only model, stream,
