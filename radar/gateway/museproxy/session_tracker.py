@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 SessionTracker and Plan, faithful port of session.ts lines 321-516.
 The tracker decides, per conversation, whether to reuse the Muse chat

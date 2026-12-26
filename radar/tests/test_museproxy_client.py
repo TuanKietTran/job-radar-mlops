@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Port of attachments.test.ts cases that still apply (the macOS Vision
 OCR describer is not ported, so there is no OCR case). Client cases

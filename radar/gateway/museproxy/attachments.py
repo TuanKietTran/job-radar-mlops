@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Attachments for Muse: the proxy takes text only, so each image is
 replaced by a text surrogate, a header with type and size plus what

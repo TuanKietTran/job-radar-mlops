@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Pure helpers for the muse-proxy provider: Muse keeps the conversation
 server-side per session_id and the proxy forwards only the last user

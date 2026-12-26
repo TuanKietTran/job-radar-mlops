@@ -3,7 +3,7 @@ name = "radar-abi"
 version = "0.1.0"
 edition = "2021"
 description = "Versioned native C ABI for Project Radar (app side)"
-license = "MIT OR Apache-2.0"
+license = "LicenseRef-MIT-NC"
 
 [lib]
 name = "radar_abi"
