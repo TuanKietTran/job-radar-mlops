@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Text tool protocol for Muse: calls travel as @@RUN lines, with a
 run block form also accepted. Faithful port of protocol.ts.

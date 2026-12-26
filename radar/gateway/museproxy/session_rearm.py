@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Rearm digest for session.ts: after a Muse chat breaks down, build the first
 message of a fresh chat carrying the original task, latest message, a compact

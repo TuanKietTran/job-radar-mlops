@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Pure classification for a Muse that stops following the work: name the
 failure, or ok. Faithful port of recovery.ts lines 1-296 (classifier,

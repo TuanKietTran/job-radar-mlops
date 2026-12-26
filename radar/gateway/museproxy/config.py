@@ -1,4 +1,4 @@
-'''Ported from muse-proxy (MIT, Copyright (c) 2026 TuanKietTran).
+'''Ported from muse-proxy (MIT-NC, Copyright (c) 2026 TuanKietTran).
 
 Config for the muse-proxy client. Radar contract (COMMON.md):
 - If MUSE_BASE_URL and MUSE_API_KEY are both set, use them and read
